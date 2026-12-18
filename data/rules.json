@@ -1,0 +1,3429 @@
+{
+ "name": "Web Virus Detector 기본 규칙",
+ "version": "2026-12-18",
+ "count": 133,
+ "rules": [
+  {
+   "id": "TEST-EICAR",
+   "title": "EICAR 백신 테스트 파일",
+   "severity": "critical",
+   "category": "테스트",
+   "description": "백신 동작 확인용 표준 테스트 문자열입니다. 실제로 해롭지는 않지만, 검사기가 정상 동작하는지 확인하는 데 쓰입니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "",
+   "patterns": [
+    "X5O!P%@AP\\[4\\\\PZX54\\(P\\^\\)7CC\\)7\\}\\$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!\\$H\\+H\\*"
+   ]
+  },
+  {
+   "id": "RS-BASH-DEVTCP",
+   "title": "Bash 리버스 셸",
+   "severity": "critical",
+   "category": "원격제어",
+   "description": "셸의 입출력을 원격 서버로 연결해 공격자가 이 컴퓨터를 원격으로 조종할 수 있게 합니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "\\b(ba|z|k)?sh\\s+-i\\s*[>&0-9 ]*\\/dev\\/(tcp|udp)\\/",
+    "\\bexec\\s+\\d+<>\\s*\\/dev\\/(tcp|udp)\\/",
+    "0<&\\d+\\s*;\\s*exec\\s+\\d+<>\\/dev\\/tcp"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "RS-NETCAT",
+   "title": "Netcat 리버스/바인드 셸",
+   "severity": "critical",
+   "category": "원격제어",
+   "description": "netcat 으로 셸을 네트워크에 연결합니다. 원격 접속 백도어의 대표적인 형태입니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "\\bn(c|cat|etcat)(\\.exe)?\\b[^\\n|;]{0,80}\\s-[a-z]*e\\s*\\\"?(\\/bin\\/(ba|z)?sh|cmd(\\.exe)?|powershell)",
+    "mkfifo\\s+\\S+[^\\n]{0,160}\\|\\s*n(c|cat)\\b",
+    "\\brm\\s+(-f\\s+)?\\/tmp\\/f\\s*;\\s*mkfifo"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "RS-PYTHON",
+   "title": "Python 리버스 셸",
+   "severity": "high",
+   "category": "원격제어",
+   "description": "소켓 연결에 셸 입출력을 연결하는 파이썬 코드입니다.",
+   "scopes": [
+    "text",
+    "strings"
+   ],
+   "match": "all",
+   "flags": "i",
+   "patterns": [
+    "socket\\.socket\\(",
+    "\\.connect\\(\\s*\\(",
+    "(os\\.dup2\\(|pty\\.spawn\\(\\s*[\\\"']\\/bin\\/(ba)?sh|subprocess\\.(call|Popen|run)\\(\\s*\\[\\s*[\\\"'](\\/bin\\/(ba|z)?sh|cmd(\\.exe)?|powershell)[\\\"']\\s*(,\\s*[\\\"']-i[\\\"'])?\\s*\\])"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "RS-POWERSHELL",
+   "title": "PowerShell 리버스 셸",
+   "severity": "critical",
+   "category": "원격제어",
+   "description": "TCP 연결로 받은 명령을 그대로 실행하는 PowerShell 원격 셸입니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "all",
+   "flags": "i",
+   "patterns": [
+    "Net\\.Sockets\\.TCPClient",
+    "GetStream\\(\\)",
+    "(\\biex\\b|Invoke-Expression|\\|\\s*Out-String)"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "RS-SCRIPT-ONELINER",
+   "title": "스크립트 언어 리버스 셸 (Perl/PHP/Ruby)",
+   "severity": "critical",
+   "category": "원격제어",
+   "description": "한 줄짜리 원격 셸 코드입니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "perl\\s+-e\\s*['\\\"][^\\n]{0,200}socket[^\\n]{0,300}exec",
+    "php\\s+-r\\s*['\\\"][^\\n]{0,120}fsockopen",
+    "ruby\\s+-rsocket\\s+-e",
+    "fsockopen\\([^)]{0,120}\\)\\s*;[^\\n]{0,120}(exec|shell_exec|system|proc_open|popen)\\(\\s*['\\\"]\\/bin\\/(ba)?sh"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "RS-SOCAT",
+   "title": "Socat 원격 셸",
+   "severity": "high",
+   "category": "원격제어",
+   "description": "socat 으로 셸을 네트워크에 연결합니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "\\bsocat\\b[^\\n]{0,120}exec:[^\\n]{0,40}\\b(ba|z)?sh\\b"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "RS-NODE",
+   "title": "Node.js 리버스 셸",
+   "severity": "high",
+   "category": "원격제어",
+   "description": "네트워크 소켓과 셸 프로세스의 입출력을 서로 연결합니다.",
+   "scopes": [
+    "text",
+    "strings"
+   ],
+   "match": "all",
+   "flags": "i",
+   "patterns": [
+    "require\\(\\s*['\\\"](node:)?net['\\\"]\\s*\\)",
+    "spawn\\(\\s*['\\\"](\\/bin\\/(ba|z)?sh|cmd(\\.exe)?|powershell(\\.exe)?)['\\\"]",
+    "\\.pipe\\(\\s*\\w+\\.stdin\\s*\\)"
+   ]
+  },
+  {
+   "id": "DL-PS-CRADLE",
+   "title": "PowerShell 다운로드 후 즉시 실행",
+   "severity": "high",
+   "category": "다운로드/실행",
+   "description": "인터넷에서 코드를 받아 디스크에 저장하지 않고 메모리에서 바로 실행합니다 (파일리스 공격의 전형).",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "(\\biex\\b|Invoke-Expression)\\s*\\(+\\s*(New-Object\\s+(System\\.)?Net\\.WebClient|\\[(System\\.)?Net\\.WebClient\\]|iwr\\s|irm\\s|Invoke-WebRequest|Invoke-RestMethod|\\(\\s*New-Object\\s+(System\\.)?Net\\.WebClient)",
+    "(\\biex\\b|Invoke-Expression)\\s*\\(?\\s*\\$\\w+\\.(DownloadString|DownloadData)\\s*\\(",
+    "(DownloadString|Invoke-WebRequest|\\biwr\\s|Invoke-RestMethod|\\birm\\s)[^\\n]{0,250}\\|\\s*(iex|Invoke-Expression)\\b"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "DL-PS-ENCODED",
+   "title": "Base64 로 인코딩된 PowerShell 명령",
+   "severity": "high",
+   "category": "난독화",
+   "description": "실행할 명령을 Base64 로 감춰 실행합니다. 악성 스크립트에서 매우 흔한 은닉 방법입니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "\\b(powershell|pwsh)(\\.exe)?\\b[^\\n]{0,160}\\s[-/](e|ec|en|enc|enco|encod|encode|encoded|encodedc|encodedcommand)\\s+[A-Za-z0-9+/]{40,}={0,2}"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "DL-PS-HIDDEN",
+   "title": "숨김 창 + 실행 정책 우회 PowerShell",
+   "severity": "medium",
+   "category": "방어 회피",
+   "description": "창을 숨기고 프로필·실행 정책을 무시하도록 PowerShell 을 실행합니다. 악성 실행 체인에서 흔한 옵션 조합입니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": 3,
+   "flags": "i",
+   "patterns": [
+    "\\s[-/]w(in(dow(style)?)?)?\\s+(h(idden)?|1)\\b",
+    "\\s[-/]nop(rofile)?\\b",
+    "\\s[-/](ep|ex|exec|executionpolicy)\\s+(bypass|unrestricted)\\b",
+    "\\s[-/]noni(nteractive)?\\b"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ],
+   "maxLength": 3000000
+  },
+  {
+   "id": "DL-PS-REFLECTIVE",
+   "title": "메모리에서 .NET 어셈블리 로드",
+   "severity": "high",
+   "category": "코드 인젝션",
+   "description": "다운로드하거나 디코딩한 실행 코드를 파일 없이 메모리에 바로 올려 실행합니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "all",
+   "flags": "i",
+   "patterns": [
+    "\\[(System\\.)?Reflection\\.Assembly\\]::Load(File|WithPartialName)?\\s*\\(",
+    "(FromBase64String|DownloadData|WebClient|GzipStream|DeflateStream)"
+   ]
+  },
+  {
+   "id": "DL-CURL-PIPE-SH",
+   "title": "원격 스크립트를 내려받아 바로 실행",
+   "severity": "medium",
+   "category": "다운로드/실행",
+   "description": "인터넷에서 받은 스크립트를 검토 없이 셸에 넘겨 실행합니다. 설치 스크립트에서도 쓰이지만 악성 드로퍼의 기본 패턴입니다.",
+   "scopes": [
+    "text",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "\\b(curl|wget)\\b[^\\n|;]{0,200}\\|\\s*(sudo\\s+)?(ba|z|da)?sh\\b",
+    "\\b(ba|z)?sh\\s+-c\\s+[\\\"']?\\$\\(\\s*(curl|wget)\\b",
+    "\\b(ba|z)?sh\\s+<\\(\\s*(curl|wget)\\b",
+    "\\b(curl|wget)\\b[^\\n|;]{0,200}\\|\\s*(python3?|perl|ruby|node)\\b"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ],
+   "maxLength": 3000000
+  },
+  {
+   "id": "DL-CURL-PIPE-SH-BIN",
+   "title": "실행 파일 안에 원격 스크립트 실행 명령",
+   "severity": "low",
+   "category": "다운로드/실행",
+   "description": "실행 파일 안에 인터넷에서 스크립트를 받아 바로 실행하는 명령이 들어 있습니다. 설치 도우미일 수도 있지만 드로퍼의 특징이기도 합니다.",
+   "scopes": [
+    "strings"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "\\b(curl|wget)\\b[^\\n|;]{0,200}\\|\\s*(sudo\\s+)?(ba|z|da)?sh\\b"
+   ],
+   "maxLength": 3000000
+  },
+  {
+   "id": "DL-TMP-DROPPER",
+   "title": "임시 폴더에 내려받아 실행 권한 부여",
+   "severity": "high",
+   "category": "다운로드/실행",
+   "description": "파일을 /tmp 같은 임시 폴더에 내려받아 실행 권한을 주고 실행합니다. Linux 봇넷·채굴기 드로퍼의 전형적인 형태입니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "all",
+   "flags": "i",
+   "patterns": [
+    "\\b(curl|wget|tftp|busybox\\s+wget)\\b[^\\n]{0,200}(-O|-o|>)\\s*\\S*\\/(tmp|dev\\/shm|var\\/tmp|var\\/run)\\/",
+    "chmod\\s+(\\+x|[0-7]*7[0-7]*|a\\+x|u\\+x)\\s+\\S*\\/(tmp|dev\\/shm|var\\/tmp|var\\/run)\\/"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "DL-LOLBIN-CERTUTIL",
+   "title": "certutil 로 파일 다운로드/디코딩",
+   "severity": "high",
+   "category": "다운로드/실행",
+   "description": "Windows 기본 도구 certutil 을 악용해 파일을 내려받거나 숨긴 페이로드를 복원합니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "certutil(\\.exe)?\\s+[^\\n]{0,60}[-/]urlcache[^\\n]{0,40}[-/]f\\b",
+    "certutil(\\.exe)?\\s+[^\\n]{0,40}[-/](decode|decodehex)\\s"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "DL-LOLBIN-MSHTA",
+   "title": "mshta 로 원격/인라인 스크립트 실행",
+   "severity": "high",
+   "category": "다운로드/실행",
+   "description": "mshta 는 HTML 애플리케이션을 실행하는 Windows 도구로, 원격 스크립트를 실행하는 데 자주 악용됩니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "\\bmshta(\\.exe)?\\s+[\\\"']?(https?:|vbscript:|javascript:|about:|\\\\\\\\)"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "DL-LOLBIN-REGSVR32",
+   "title": "regsvr32 원격 스크립틀릿 실행 (Squiblydoo)",
+   "severity": "high",
+   "category": "다운로드/실행",
+   "description": "regsvr32 로 원격 스크립트를 실행해 응용 프로그램 통제를 우회하는 기법입니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "regsvr32(\\.exe)?[^\\n]{0,80}[-/]i:\\s*[\\\"']?(https?:|\\\\\\\\)",
+    "regsvr32(\\.exe)?[^\\n]{0,80}scrobj\\.dll"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "DL-LOLBIN-RUNDLL32",
+   "title": "rundll32 악용",
+   "severity": "high",
+   "category": "다운로드/실행",
+   "description": "rundll32 로 스크립트·원격 파일·URL 처리기를 실행합니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "rundll32(\\.exe)?\\s+[\\\"']?javascript:",
+    "rundll32(\\.exe)?[^\\n]{0,60}(url\\.dll|ieframe\\.dll|zipfldr\\.dll|shell32\\.dll|advpack\\.dll|pcwutl\\.dll)\\s*,\\s*(OpenURL|FileProtocolHandler|RouteTheCall|ShellExec_RunDLL|LaunchINFSection|RegisterOCX|LaunchApplication)",
+    "rundll32(\\.exe)?\\s+[\\\"']?\\\\\\\\[\\w.\\-]+\\\\"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "DL-LOLBIN-OTHER",
+   "title": "Windows 기본 도구를 이용한 다운로드/실행",
+   "severity": "medium",
+   "category": "다운로드/실행",
+   "description": "bitsadmin, wmic, msiexec, forfiles 등 기본 도구를 악용한 다운로드·실행 명령입니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "bitsadmin(\\.exe)?\\s+[^\\n]{0,40}\\/(transfer|addfile)",
+    "wmic(\\.exe)?\\s+[^\\n]{0,80}process\\s+call\\s+create",
+    "wmic(\\.exe)?\\s+[^\\n]{0,60}\\/format:\\s*[\\\"']?https?:",
+    "msiexec(\\.exe)?\\s+[^\\n]{0,30}\\/[iq][^\\n]{0,10}\\s+[\\\"']?https?:",
+    "forfiles(\\.exe)?\\s+[^\\n]{0,80}\\/c\\s+[\\\"']?(cmd|powershell)",
+    "\\bcmstp(\\.exe)?\\s+[^\\n]{0,20}\\/s\\b",
+    "\\bInstallUtil(\\.exe)?\\s+[^\\n]{0,30}\\/U\\b"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "DL-WSH-DOWNLOADER",
+   "title": "스크립트 다운로더 (VBScript/JScript)",
+   "severity": "high",
+   "category": "다운로드/실행",
+   "description": "Windows 스크립트가 인터넷에서 파일을 받아 저장하거나 실행합니다.",
+   "scopes": [
+    "text"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "(MSXML2\\.(Server)?XMLHTTP|WinHttp\\.WinHttpRequest|Microsoft\\.XMLHTTP)[\\s\\S]{0,600}(ADODB\\.Stream|SaveToFile|WScript\\.Shell|Shell\\.Application|ShellExecute)",
+    "(ADODB\\.Stream|WScript\\.Shell|Shell\\.Application)[\\s\\S]{0,600}(MSXML2\\.(Server)?XMLHTTP|WinHttp\\.WinHttpRequest|Microsoft\\.XMLHTTP)"
+   ],
+   "exts": [
+    ".vbs",
+    ".vbe",
+    ".js",
+    ".jse",
+    ".wsf",
+    ".wsh",
+    ".hta",
+    ".html",
+    ".htm",
+    ".bas",
+    ".cls"
+   ]
+  },
+  {
+   "id": "DL-JS-ACTIVEX",
+   "title": "JScript/HTA 에서 시스템 명령 실행",
+   "severity": "high",
+   "category": "다운로드/실행",
+   "description": "ActiveX 개체로 셸 명령을 실행합니다. 메일 첨부 .js/.hta 악성코드의 전형입니다.",
+   "scopes": [
+    "text"
+   ],
+   "match": "all",
+   "flags": "i",
+   "patterns": [
+    "new\\s+ActiveXObject\\(\\s*[\\\"'](WScript\\.Shell|Shell\\.Application)",
+    "\\.(Run|Exec|ShellExecute)\\s*\\("
+   ],
+   "exts": [
+    ".js",
+    ".jse",
+    ".wsf",
+    ".hta",
+    ".html",
+    ".htm",
+    ".sct",
+    ".wsc"
+   ]
+  },
+  {
+   "id": "DL-REMOTE-EVAL",
+   "title": "원격에서 받은 코드를 바로 실행",
+   "severity": "high",
+   "category": "다운로드/실행",
+   "description": "서버에서 내려받은 내용을 eval/exec 로 그대로 실행합니다. 공격자가 원할 때 언제든 코드를 바꿔 실행할 수 있는 백도어 구조입니다.",
+   "scopes": [
+    "text",
+    "strings"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "\\bexec\\s*\\(\\s*(requests\\.get|urlopen|urllib\\.request\\.urlopen|httpx\\.get)\\([^)]*\\)\\s*\\.(text|content|read\\(\\))",
+    "\\b(eval|new\\s+Function)\\s*\\(\\s*(\\w+\\.data|\\w+\\.body|\\w+\\.responseText|await\\s+\\w+\\.text\\(\\))\\s*\\)",
+    "\\.then\\(\\s*\\(?\\s*\\w+\\s*\\)?\\s*=>\\s*(eval|new\\s+Function)\\s*\\(",
+    "\\beval\\s*\\(\\s*(file_get_contents|curl_exec)\\s*\\(\\s*['\\\"]https?:"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "DL-CLICKFIX",
+   "title": "클립보드에 실행 명령 복사 (ClickFix 가짜 인증)",
+   "severity": "high",
+   "category": "피싱",
+   "description": "웹페이지가 사용자의 클립보드에 악성 명령을 몰래 복사하고 'Win+R 후 붙여넣기'를 유도하는 공격(ClickFix/가짜 CAPTCHA)입니다.",
+   "scopes": [
+    "text"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "(writeText|setData|clipboardData)\\s*\\([^)]{0,600}(powershell|mshta|cmd(\\.exe)?\\s*\\/[ck]|curl\\s+-|\\biex\\b|bitsadmin|msiexec|conhost|osascript|\\|\\s*(ba|z)?sh)"
+   ]
+  },
+  {
+   "id": "OBF-JS-EVAL-DECODE",
+   "title": "디코딩한 코드를 eval 로 실행",
+   "severity": "high",
+   "category": "난독화",
+   "description": "인코딩된 문자열을 풀어서 바로 실행합니다. 코드 내용을 숨기려는 악성 스크립트의 전형적인 형태입니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "\\beval\\s*\\(\\s*(atob|unescape|decodeURIComponent|String\\.fromCharCode|Buffer\\.from|escape)\\s*\\(",
+    "\\bnew\\s+Function\\s*\\(\\s*(atob|Buffer\\.from|unescape|decodeURIComponent)\\s*\\(",
+    "\\b(setTimeout|setInterval)\\s*\\(\\s*(atob|unescape)\\s*\\(",
+    "document\\.write\\s*\\(\\s*(unescape|atob)\\s*\\("
+   ]
+  },
+  {
+   "id": "OBF-JS-OBFUSCATOR",
+   "title": "자바스크립트 난독화 도구 흔적",
+   "severity": "medium",
+   "category": "난독화",
+   "description": "_0x1a2b 같은 이름의 변수가 대량으로 사용되었습니다. obfuscator.io 등 난독화 도구의 특징이며, 악성 npm 패키지·웹 스키머에서 자주 보입니다.",
+   "scopes": [
+    "text"
+   ],
+   "match": "any",
+   "flags": "",
+   "patterns": [
+    {
+     "re": "\\b_0x[0-9a-f]{4,6}\\b",
+     "min": 40
+    }
+   ]
+  },
+  {
+   "id": "OBF-JS-PACKER",
+   "title": "자바스크립트 패커 (p,a,c,k,e,d)",
+   "severity": "low",
+   "category": "난독화",
+   "description": "오래된 JS 압축/난독화 방식입니다. 정상 사이트에도 있지만 악성 리디렉션 스크립트에서 자주 쓰입니다.",
+   "scopes": [
+    "text"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "eval\\s*\\(\\s*function\\s*\\(\\s*p\\s*,\\s*a\\s*,\\s*c\\s*,\\s*k\\s*,\\s*e\\s*,\\s*[dr]\\s*\\)"
+   ]
+  },
+  {
+   "id": "OBF-SHELLCODE-ESCAPES",
+   "title": "쉘코드로 보이는 바이트 문자열",
+   "severity": "medium",
+   "category": "난독화",
+   "description": "\\x90\\xeb... 처럼 길게 이어진 16진수 이스케이프·유니코드 이스케이프는 쉘코드(기계어) 를 숨겨 넣은 것일 수 있습니다.",
+   "scopes": [
+    "text",
+    "doc",
+    "vba"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "(\\\\x[0-9a-fA-F]{2}){120,}",
+    "(%u[0-9a-fA-F]{4}){30,}"
+   ],
+   "exts": [
+    ".js",
+    ".mjs",
+    ".cjs",
+    ".ps1",
+    ".psm1",
+    ".py",
+    ".vbs",
+    ".vbe",
+    ".bat",
+    ".cmd",
+    ".sh",
+    ".bash",
+    ".php",
+    ".hta",
+    ".wsf",
+    ".jse",
+    ".pl",
+    ".rb",
+    ".html",
+    ".htm",
+    ".svg",
+    ".lua",
+    "",
+    ".vba",
+    ".bas",
+    ".pdf",
+    ".rtf",
+    ".doc",
+    ".docm",
+    ".xls",
+    ".xlsm"
+   ],
+   "maxLength": 3000000
+  },
+  {
+   "id": "OBF-B64-BLOB",
+   "title": "스크립트 안의 대용량 Base64 데이터",
+   "severity": "low",
+   "category": "난독화",
+   "description": "스크립트에 매우 긴 Base64 문자열이 들어 있습니다. 숨겨진 실행 파일이나 2단계 페이로드일 수 있습니다 (이미지·폰트 데이터일 수도 있음).",
+   "scopes": [
+    "text"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "[A-Za-z0-9+/]{4000,}={0,2}"
+   ],
+   "exts": [
+    ".ps1",
+    ".psm1",
+    ".py",
+    ".vbs",
+    ".vbe",
+    ".bat",
+    ".cmd",
+    ".sh",
+    ".php",
+    ".hta",
+    ".wsf",
+    ".jse",
+    ".pl",
+    ".rb",
+    ".lnk"
+   ]
+  },
+  {
+   "id": "OBF-PY-EXEC-DECODE",
+   "title": "디코딩/압축 해제한 파이썬 코드를 exec 로 실행",
+   "severity": "high",
+   "category": "난독화",
+   "description": "코드를 Base64·zlib·marshal 등으로 숨겨 두었다가 실행합니다. 악성 PyPI 패키지와 정보 탈취 도구의 전형적인 형태입니다.",
+   "scopes": [
+    "text",
+    "strings"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "\\bexec\\s*\\(\\s*(base64\\.(b64|b32|b85|a85)decode|zlib\\.decompress|marshal\\.loads|bytes\\.fromhex|codecs\\.decode|lzma\\.decompress|bz2\\.decompress|gzip\\.decompress|__import__\\(\\s*['\\\"](base64|zlib|marshal|codecs|lzma)['\\\"]\\s*\\))",
+    "\\beval\\s*\\(\\s*compile\\s*\\(\\s*(base64|zlib|marshal)",
+    "\\bexec\\s*\\(\\s*\\(?\\s*lambda[^\\n]{0,60}(b64decode|decompress|fromhex)",
+    "\\bexec\\s*\\(\\s*''\\.join\\s*\\(\\s*(map\\s*\\(\\s*chr|chr\\()"
+   ]
+  },
+  {
+   "id": "OBF-PY-ARMOR",
+   "title": "파이썬 코드 보호기(PyArmor 등) 사용",
+   "severity": "low",
+   "category": "난독화",
+   "description": "상용 난독화 도구로 보호된 파이썬 코드입니다. 정상 상용 제품도 쓰지만, 깃허브로 배포되는 정보 탈취 도구들이 자주 사용합니다.",
+   "scopes": [
+    "text"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "__pyarmor__\\s*\\(",
+    "pyarmor_runtime",
+    "from\\s+pytransform\\s+import\\s+pyarmor"
+   ]
+  },
+  {
+   "id": "OBF-PS",
+   "title": "PowerShell 문자열 난독화",
+   "severity": "medium",
+   "category": "난독화",
+   "description": "문자 코드 조합·XOR·문자열 치환을 반복해 실제 명령을 숨깁니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "(\\[char\\]\\s*\\(?\\s*\\d{2,3}\\s*\\)?\\s*\\+\\s*){10,}",
+    "-join\\s*\\(\\s*\\(?\\s*\\d{2,3}\\s*,\\s*\\d{2,3}\\s*,\\s*\\d{2,3}",
+    "FromBase64String[^\\n]{0,300}-bxor",
+    "(\\.Replace\\(\\s*['\\\"][^'\\\"]{1,6}['\\\"]\\s*,\\s*['\\\"][^'\\\"]{0,2}['\\\"]\\s*\\)\\s*){4,}",
+    "\\$\\{[^}]{0,3}\\}\\s*=\\s*\\+\\s*\\$\\(\\s*\\)",
+    "&\\s*\\(\\s*\\$\\w+\\[\\d+\\]\\s*\\+\\s*\\$\\w+\\[\\d+\\]"
+   ]
+  },
+  {
+   "id": "OBF-BATCH",
+   "title": "배치 파일 문자열 조각 난독화",
+   "severity": "medium",
+   "category": "난독화",
+   "description": "%변수:~3,1% 처럼 문자 하나씩 잘라 붙여 명령을 숨기는 배치 파일 난독화입니다.",
+   "scopes": [
+    "text"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    {
+     "re": "%[\\w#$@]{1,30}:~-?\\d+,-?\\d+%",
+     "min": 25
+    }
+   ],
+   "exts": [
+    ".bat",
+    ".cmd"
+   ]
+  },
+  {
+   "id": "OBF-VBA-CHR",
+   "title": "Chr() 문자 조합 난독화",
+   "severity": "medium",
+   "category": "난독화",
+   "description": "명령 문자열을 Chr(숫자) 를 수십 번 이어 붙여 숨깁니다.",
+   "scopes": [
+    "vba",
+    "text"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    {
+     "re": "\\bChr[BW]?\\$?\\s*\\(\\s*&?[hH]?\\d+\\s*([-+*\\/]|xor|Mod)?\\s*\\d*\\s*\\)",
+     "min": 40
+    }
+   ],
+   "exts": [
+    ".vbs",
+    ".vbe",
+    ".bas",
+    ".cls",
+    ".frm",
+    ".hta",
+    ".wsf",
+    ".doc",
+    ".docm",
+    ".dotm",
+    ".xls",
+    ".xlsm",
+    ".xlsb",
+    ".xlam",
+    ".ppt",
+    ".pptm",
+    ".bin",
+    ".rtf",
+    ".docx",
+    ".xlsx",
+    ""
+   ]
+  },
+  {
+   "id": "PERSIST-REG-RUN",
+   "title": "레지스트리 Run 키에 자동 실행 등록",
+   "severity": "high",
+   "category": "지속성",
+   "description": "윈도우가 켜질 때마다 프로그램이 자동 실행되도록 레지스트리를 수정합니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "reg(\\.exe)?\\s+add\\s+[\\\"']?(HK(CU|LM)|HKEY_(CURRENT_USER|LOCAL_MACHINE))[^\\n]{0,80}CurrentVersion\\\\{1,2}Run",
+    "(New|Set)-ItemProperty[^\\n]{0,120}CurrentVersion\\\\{1,2}Run",
+    "RegWrite\\s*\\(?\\s*[\\\"']HK(CU|LM)[^\\n]{0,80}CurrentVersion\\\\{1,2}Run"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "PERSIST-RUNKEY-STRING",
+   "title": "자동 실행 레지스트리 경로 참조",
+   "severity": "low",
+   "category": "지속성",
+   "description": "자동 실행 레지스트리 경로가 들어 있습니다. 정상 프로그램도 시작 프로그램 등록에 쓰지만 악성코드가 지속성을 얻는 가장 흔한 방법입니다.",
+   "scopes": [
+    "strings"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "Microsoft\\\\{1,2}Windows\\\\{1,2}CurrentVersion\\\\{1,2}(Run|RunOnce|RunServices|Policies\\\\{1,2}Explorer\\\\{1,2}Run)\\b",
+    "Microsoft\\\\{1,2}Windows NT\\\\{1,2}CurrentVersion\\\\{1,2}Winlogon\\\\{1,2}(Shell|Userinit)"
+   ]
+  },
+  {
+   "id": "PERSIST-WINLOGON",
+   "title": "Winlogon Shell/Userinit 변경",
+   "severity": "high",
+   "category": "지속성",
+   "description": "로그인 시 실행되는 프로그램을 바꿔치기합니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "(reg(\\.exe)?\\s+add|Set-ItemProperty|RegWrite)[^\\n]{0,120}Winlogon[^\\n]{0,60}(Shell|Userinit)"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "PERSIST-SCHTASKS",
+   "title": "예약 작업 등록",
+   "severity": "medium",
+   "category": "지속성",
+   "description": "작업 스케줄러에 작업을 등록해 주기적으로 또는 로그인 시 실행되게 합니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "schtasks(\\.exe)?\\s+\\/create\\b",
+    "Register-ScheduledTask\\b",
+    "New-ScheduledTaskAction\\b"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "PERSIST-STARTUP-FOLDER",
+   "title": "시작프로그램 폴더 사용",
+   "severity": "medium",
+   "category": "지속성",
+   "description": "시작프로그램 폴더에 파일을 넣어 로그인할 때마다 실행되게 합니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "\\\\Start Menu\\\\{1,2}Programs\\\\{1,2}Startup",
+    "shell:startup",
+    "GetFolderPath\\(\\s*['\\\"]?Startup",
+    "SpecialFolder\\.Startup\\b"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "PERSIST-IFEO",
+   "title": "Image File Execution Options 디버거 하이재킹",
+   "severity": "high",
+   "category": "지속성",
+   "description": "특정 프로그램이 실행될 때 대신 다른 프로그램이 실행되게 하는 기법입니다 (접근성 백도어 등).",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "all",
+   "flags": "i",
+   "patterns": [
+    "Image File Execution Options",
+    "(\\bDebugger\\b|GlobalFlag|SilentProcessExit|MonitorProcess)"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "PERSIST-WMI",
+   "title": "WMI 이벤트 구독 (파일리스 지속성)",
+   "severity": "high",
+   "category": "지속성",
+   "description": "WMI 이벤트에 명령을 묶어 파일 없이 계속 실행되게 하는 고급 지속성 기법입니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": 2,
+   "flags": "i",
+   "patterns": [
+    "__EventFilter",
+    "(CommandLineEventConsumer|ActiveScriptEventConsumer)",
+    "__FilterToConsumerBinding"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "PERSIST-STICKYKEYS",
+   "title": "접근성 프로그램 백도어 (sethc/utilman)",
+   "severity": "critical",
+   "category": "지속성",
+   "description": "로그인 화면의 고정키·접근성 프로그램을 cmd.exe 로 바꿔 비밀번호 없이 관리자 셸을 얻는 백도어입니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "(copy|move|Copy-Item)[^\\n]{0,80}cmd\\.exe[^\\n]{0,80}(sethc|utilman|osk|magnify|narrator|displayswitch)\\.exe",
+    "Image File Execution Options\\\\{1,2}(sethc|utilman|osk|magnify|narrator)\\.exe"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "PERSIST-CRON",
+   "title": "cron 작업 등록",
+   "severity": "medium",
+   "category": "지속성",
+   "description": "주기적으로 명령이 실행되도록 cron 을 수정합니다. 채굴기·봇넷이 재감염용으로 자주 사용합니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "crontab\\s+-l[^\\n]{0,120}\\|\\s*crontab\\s+-",
+    "(echo|printf)[^\\n]{0,240}>>?\\s*\\/etc\\/cron(tab|\\.d\\/|\\.hourly|\\.daily)",
+    "@reboot\\s+[^\\n]{0,160}(curl|wget|\\/tmp\\/|\\/dev\\/shm|nohup|base64)",
+    "\\*\\s+\\*\\s+\\*\\s+\\*\\s+\\*\\s+[^\\n]{0,80}(curl|wget)\\s[^\\n]{0,160}\\|\\s*(ba)?sh"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "PERSIST-SHELL-RC",
+   "title": "셸 시작 파일(.bashrc/.zshrc 등) 수정",
+   "severity": "low",
+   "category": "지속성",
+   "description": "터미널을 열 때마다 실행되는 설정 파일에 명령을 덧붙입니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "im",
+   "patterns": [
+    ">>\\s*[\\\"']?(~|\\$HOME|\\$\\{HOME\\}|\\/root|\\/home\\/\\w+)\\/\\.(bashrc|bash_profile|zshrc|zprofile|profile|bash_login)\\b",
+    "(\\/etc\\/profile\\.d\\/|\\/etc\\/bash\\.bashrc|\\/etc\\/zshrc)[^\\n]{0,20}$"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ],
+   "maxLength": 3000000
+  },
+  {
+   "id": "PERSIST-SSH-KEY",
+   "title": "SSH 공개키를 몰래 추가 (백도어 계정 접근)",
+   "severity": "high",
+   "category": "지속성",
+   "description": "authorized_keys 에 공격자의 키를 추가해 비밀번호 없이 언제든 접속할 수 있게 만듭니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "\\b(echo|cat|printf|curl|wget)\\b[^\\n]{0,400}>>\\s*[\\\"']?\\S*\\.ssh\\/authorized_keys",
+    "\\btee\\s+-a\\s+[\\\"']?\\S*\\.ssh\\/authorized_keys",
+    "echo\\s+[\\\"']?(ssh-(rsa|ed25519|dss)|ecdsa-sha2-\\S+)\\s+AAAA[^\\n]{0,1000}>>?\\s*\\S*authorized_keys"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "PERSIST-LDPRELOAD",
+   "title": "/etc/ld.so.preload 조작 (루트킷)",
+   "severity": "high",
+   "category": "지속성",
+   "description": "모든 프로그램에 공격자의 라이브러리를 강제로 끼워 넣는 루트킷 기법입니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "\\/etc\\/ld\\.so\\.preload"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "PERSIST-SYSTEMD",
+   "title": "systemd 서비스 등록",
+   "severity": "low",
+   "category": "지속성",
+   "description": "부팅 시 자동 실행되는 서비스를 만듭니다. 서버 설치 스크립트에서도 흔합니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "all",
+   "flags": "i",
+   "patterns": [
+    "\\/etc\\/systemd\\/system\\/[\\w@.\\-]+\\.(service|timer)",
+    "systemctl\\s+(--now\\s+)?enable\\b"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "PERSIST-MAC-LAUNCH",
+   "title": "macOS LaunchAgent/LaunchDaemon 등록",
+   "severity": "medium",
+   "category": "지속성",
+   "description": "macOS 로그인·부팅 시 자동 실행 항목을 등록합니다. macOS 악성코드의 가장 흔한 지속성 수단입니다.",
+   "scopes": [
+    "text",
+    "vba",
+    "doc"
+   ],
+   "match": "all",
+   "flags": "i",
+   "patterns": [
+    "Library\\/(LaunchAgents|LaunchDaemons)\\/",
+    "(launchctl\\s+(load|bootstrap|submit|enable)|<key>\\s*RunAtLoad\\s*<\\/key>|\\bRunAtLoad\\b)"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "PERSIST-MAC-LOGINITEM",
+   "title": "macOS 로그인 항목 추가",
+   "severity": "low",
+   "category": "지속성",
+   "description": "로그인 시 자동으로 열리는 항목을 추가합니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "make\\s+(new\\s+)?login\\s+item",
+    "LSSharedFileListInsertItemURL",
+    "SMLoginItemSetEnabled"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "PERSIST-GIT-HOOK",
+   "title": "Git hook 실행 스크립트",
+   "severity": "low",
+   "category": "지속성",
+   "description": "git 명령(commit, checkout 등) 을 실행할 때 자동으로 실행되는 스크립트입니다. 받은 저장소에 들어 있다면 내용을 확인하세요.",
+   "scopes": [
+    "text"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "\\S"
+   ],
+   "paths": "(^|/)\\.git/hooks/[^/.]+$"
+  },
+  {
+   "id": "PERSIST-VSCODE-TASK",
+   "title": "폴더를 열면 자동 실행되는 VS Code 작업",
+   "severity": "medium",
+   "category": "공급망",
+   "description": "VS Code 에서 이 폴더를 여는 것만으로 명령이 실행됩니다. 가짜 채용 과제·오픈소스 저장소를 이용한 개발자 대상 공격에 쓰입니다.",
+   "scopes": [
+    "text"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "[\\\"']runOn[\\\"']\\s*:\\s*[\\\"']folderOpen[\\\"']"
+   ],
+   "paths": "(^|/)\\.vscode/tasks\\.json$"
+  },
+  {
+   "id": "PERSIST-VSCODE-TASK-CMD",
+   "title": "폴더를 열면 원격 코드를 실행하는 VS Code 작업",
+   "severity": "high",
+   "category": "공급망",
+   "description": "VS Code 작업이 폴더를 열 때 외부에서 코드를 받아 실행합니다.",
+   "scopes": [
+    "text"
+   ],
+   "match": "all",
+   "flags": "i",
+   "patterns": [
+    "[\\\"']runOn[\\\"']\\s*:\\s*[\\\"']folderOpen[\\\"']",
+    "(curl\\s|wget\\s|node\\s+-e|powershell|pwsh|bash\\s+-c|\\|\\s*(ba|z)?sh|https?:\\/\\/|base64|cmd(\\.exe)?\\s+\\/c|mshta|python3?\\s+-c)"
+   ],
+   "paths": "(^|/)\\.vscode/tasks\\.json$"
+  },
+  {
+   "id": "EVADE-DEFENDER",
+   "title": "Windows Defender 비활성화/예외 추가",
+   "severity": "high",
+   "category": "방어 회피",
+   "description": "백신의 실시간 감시를 끄거나 검사 예외 폴더를 추가합니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "Set-MpPreference[^\\n]{0,120}-Disable(RealtimeMonitoring|BehaviorMonitoring|IOAVProtection|ScriptScanning|IntrusionPreventionSystem|BlockAtFirstSeen|ArchiveScanning)",
+    "Add-MpPreference[^\\n]{0,60}-Exclusion(Path|Process|Extension|IpAddress)",
+    "\\bDisableAntiSpyware\\b",
+    "\\bDisableRealtimeMonitoring\\b",
+    "Windows Defender\\\\{1,2}Exclusions\\\\{1,2}(Paths|Processes|Extensions)"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "EVADE-AMSI",
+   "title": "AMSI(악성 스크립트 검사) 우회",
+   "severity": "high",
+   "category": "방어 회피",
+   "description": "Windows 가 스크립트를 실행 전에 검사하는 AMSI 기능을 무력화하려는 코드입니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "amsi[I]nit[F]ailed",
+    "Amsi[S]can[B]uffer",
+    "System\\.Management\\.Automation\\.Ams[i]Utils",
+    "ams[i]Context",
+    "\\[Ref\\]\\.Assembly\\.GetType\\(\\s*['\\\"]System\\.Management\\.Automation\\.['\\\"]?\\s*\\+"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "EVADE-ETW",
+   "title": "ETW(이벤트 추적) 패치",
+   "severity": "medium",
+   "category": "방어 회피",
+   "description": "보안 제품이 사용하는 이벤트 추적 기능을 메모리 패치로 무력화합니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "all",
+   "flags": "i",
+   "patterns": [
+    "\\b(EtwEventWrite|NtTraceEvent|EtwEventWriteFull)\\b",
+    "(VirtualProtect|WriteProcessMemory|Marshal\\]?::Copy|NtProtectVirtualMemory)"
+   ]
+  },
+  {
+   "id": "EVADE-WINLOG",
+   "title": "Windows 이벤트 로그 삭제",
+   "severity": "high",
+   "category": "방어 회피",
+   "description": "침입 흔적을 지우기 위해 이벤트 로그를 삭제합니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "wevtutil(\\.exe)?\\s+(cl|clear-log)\\b",
+    "Clear-EventLog\\b",
+    "Remove-EventLog\\b",
+    "wevtutil(\\.exe)?\\s+sl\\s+\\S+\\s+\\/e:false"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "EVADE-HISTORY",
+   "title": "명령 기록·로그 삭제 (흔적 지우기)",
+   "severity": "medium",
+   "category": "방어 회피",
+   "description": "셸 히스토리나 시스템 로그를 지워 활동 흔적을 없앱니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "\\bunset\\s+HISTFILE\\b",
+    "\\bHISTFILE=\\/dev\\/null",
+    "export\\s+HISTSIZE=0\\b",
+    "\\bhistory\\s+-c\\b",
+    "rm\\s+(-[rf]+\\s+)?\\S*\\.(bash|zsh)_history",
+    ">\\s*\\/var\\/log\\/(wtmp|btmp|lastlog|auth\\.log|secure|syslog|messages)\\b",
+    "\\bshred\\s+[^\\n]{0,40}\\/var\\/log",
+    "ln\\s+-sf?\\s+\\/dev\\/null\\s+\\S*_history"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ],
+   "maxLength": 3000000
+  },
+  {
+   "id": "EVADE-FIREWALL",
+   "title": "방화벽/보안 기능 해제",
+   "severity": "high",
+   "category": "방어 회피",
+   "description": "방화벽이나 SELinux 같은 보안 기능을 끕니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "netsh(\\.exe)?\\s+(advfirewall\\s+set\\s+\\w+\\s+state\\s+off|firewall\\s+set\\s+opmode\\s+(mode=)?disable)",
+    "Set-NetFirewallProfile[^\\n]{0,80}-Enabled\\s+(\\$?False|0)",
+    "\\bufw\\s+disable\\b",
+    "\\bsetenforce\\s+0\\b",
+    "systemctl\\s+(stop|disable)\\s+(firewalld|apparmor|auditd)\\b",
+    "\\biptables\\s+-F\\b[^\\n]{0,40};?[^\\n]{0,40}iptables\\s+-X"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "EVADE-MAC-GATEKEEPER",
+   "title": "macOS Gatekeeper/SIP 해제",
+   "severity": "high",
+   "category": "방어 회피",
+   "description": "macOS 의 앱 검증·시스템 무결성 보호 기능을 끕니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "spctl\\s+--(master|global)-disable",
+    "csrutil\\s+disable",
+    "defaults\\s+write\\s+[^\\n]{0,80}LSQuarantine\\s+-bool\\s+(NO|false)"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "EVADE-MAC-QUARANTINE",
+   "title": "macOS 격리 속성 제거",
+   "severity": "medium",
+   "category": "방어 회피",
+   "description": "인터넷에서 받은 파일의 격리 표시를 지워 Gatekeeper 경고 없이 실행되게 합니다. macOS 정보 탈취 악성코드 설치 과정에서 흔합니다.",
+   "scopes": [
+    "text",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "xattr\\s+(-[a-z]+\\s+)*-d\\s+(-r\\s+)?com\\.apple\\.quarantine",
+    "xattr\\s+-c?r?c?\\s+[\\\"'\\/~$]"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "EVADE-MAC-QUARANTINE-BIN",
+   "title": "실행 파일 안에 격리 속성 제거 명령",
+   "severity": "low",
+   "category": "방어 회피",
+   "description": "macOS 격리 표시를 지우는 명령이 실행 파일에 들어 있습니다. 앱 업데이트 기능일 수도 있지만 악성 설치 프로그램도 사용합니다.",
+   "scopes": [
+    "strings"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "xattr\\s+(-[a-z]+\\s+)*-d\\s+(-r\\s+)?com\\.apple\\.quarantine"
+   ],
+   "maxLength": 3000000
+  },
+  {
+   "id": "EVADE-UAC-BYPASS",
+   "title": "UAC(사용자 계정 컨트롤) 우회",
+   "severity": "high",
+   "category": "권한 상승",
+   "description": "관리자 확인 창 없이 관리자 권한을 얻기 위해 레지스트리 처리기를 가로채는 기법입니다 (fodhelper, eventvwr, sdclt 등).",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "ms-settings\\\\{1,2}shell\\\\{1,2}open\\\\{1,2}command",
+    "mscfile\\\\{1,2}shell\\\\{1,2}open\\\\{1,2}command",
+    "Folder\\\\{1,2}shell\\\\{1,2}open\\\\{1,2}command",
+    "exefile\\\\{1,2}shell\\\\{1,2}runas\\\\{1,2}command\\\\{1,2}isolatedCommand",
+    "Environment\\\\{1,2}windir[^\\n]{0,60}(schtasks|SilentCleanup)"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "EVADE-AV-KILL",
+   "title": "보안 프로그램 강제 종료",
+   "severity": "high",
+   "category": "방어 회피",
+   "description": "백신·보안 서비스를 종료하거나 비활성화합니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "taskkill(\\.exe)?\\s+[^\\n]{0,40}\\/im\\s+[\\\"']?(MsMpEng|avp|avgnt|ekrn|bdagent|mbam|ccSvcHst|AvastSvc|AvastUI|McShield|SavService|egui|V3Lite|V3L4Tray|ASDSvc|AYAgent|ALYac)",
+    "(Stop-Service|Set-Service)[^\\n]{0,40}(WinDefend|Sense|wscsvc|SecurityHealthService|WdNisSvc)",
+    "sc(\\.exe)?\\s+(stop|config|delete)\\s+(WinDefend|wscsvc|SecurityHealthService|Sense|WdNisSvc|WdBoot|WdFilter)\\b"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "EVADE-VM-DETECT",
+   "title": "가상머신·분석 도구 탐지",
+   "severity": "medium",
+   "category": "방어 회피",
+   "description": "가상머신·샌드박스·분석 도구가 실행 중인지 여러 방법으로 확인합니다. 분석을 피해 실제 사용자 PC 에서만 동작하려는 악성코드의 특징입니다.",
+   "scopes": [
+    "text",
+    "strings"
+   ],
+   "match": 4,
+   "flags": "i",
+   "patterns": [
+    "VBoxService",
+    "VBoxTray",
+    "vmtoolsd",
+    "VMwareTray|VMwareUser",
+    "SbieDll\\.dll",
+    "wine_get_unix_file_name",
+    "\\bqemu-ga\\b",
+    "cuckoomon",
+    "\\bprocmon(64)?\\.exe\\b",
+    "\\bwireshark\\.exe\\b",
+    "\\b(x64dbg|x32dbg|ollydbg|ida64|idaq64|idaq|windbg|immunitydebugger)\\.exe\\b",
+    "\\bprocexp(64)?\\.exe\\b",
+    "\\bfiddler(\\.exe)?\\b",
+    "\\bjoeboxserver\\b|\\bjoeboxcontrol\\b"
+   ]
+  },
+  {
+   "id": "DESTROY-SHADOWCOPY",
+   "title": "백업(섀도 복사본)·복구 기능 삭제",
+   "severity": "critical",
+   "category": "파괴/랜섬웨어",
+   "description": "윈도우 백업과 복구 기능을 지웁니다. 파일을 암호화하기 직전 랜섬웨어가 거의 항상 실행하는 명령입니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "vssadmin(\\.exe)?\\s+(delete\\s+shadows|resize\\s+shadowstorage)",
+    "wmic(\\.exe)?\\s+shadowcopy\\s+delete",
+    "Win32_ShadowCopy[^\\n]{0,120}(\\.Delete\\(|Remove-WmiObject|Remove-CimInstance)",
+    "wbadmin(\\.exe)?\\s+delete\\s+(catalog|systemstatebackup|backup)",
+    "bcdedit(\\.exe)?\\s+[^\\n]{0,60}recoveryenabled\\s+(no|off|false)",
+    "bcdedit(\\.exe)?\\s+[^\\n]{0,60}bootstatuspolicy\\s+ignoreallfailures"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "DESTROY-RANSOM-NOTE",
+   "title": "랜섬웨어 협박문",
+   "severity": "high",
+   "category": "파괴/랜섬웨어",
+   "description": "파일이 암호화되었으니 돈을 내라는 협박문의 특징이 여러 개 발견되었습니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "doc"
+   ],
+   "match": 3,
+   "flags": "i",
+   "patterns": [
+    "your\\s+(important\\s+|personal\\s+)?(files|data|documents)\\s+(have\\s+been|are|were)\\s+(encrypted|locked|stolen)",
+    "\\bdecrypt(ion|or)?\\b[^\\n]{0,80}\\b(key|tool|software|price|program)\\b",
+    "\\b(bitcoin|BTC|monero|XMR)\\b",
+    "\\.onion\\b",
+    "(do\\s+not|don'?t)\\s+(try\\s+to\\s+)?(rename|modify|decrypt|delete)",
+    "(파일이\\s*(모두\\s*)?암호화|암호화된\\s*파일|복호화\\s*(키|툴|프로그램|비용))",
+    "\\b(tor\\s*browser|torproject\\.org)\\b",
+    "\\b(restore|recover)[^\\n]{0,40}\\byour\\s+files\\b"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile",
+    ".html",
+    ".htm"
+   ],
+   "maxLength": 3000000
+  },
+  {
+   "id": "DESTROY-WIPE",
+   "title": "시스템/디스크 전체 삭제 명령",
+   "severity": "critical",
+   "category": "파괴/랜섬웨어",
+   "description": "루트 디렉터리·디스크 전체를 지우거나 덮어쓰는 파괴적인 명령입니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "im",
+   "patterns": [
+    "\\brm\\s+-[a-zA-Z]*(r[a-zA-Z]*f|f[a-zA-Z]*r)[a-zA-Z]*\\s+(--no-preserve-root\\s+)?\\/(\\s|$|\\*|[\\\"'])",
+    "--no-preserve-root",
+    "\\bdd\\s+if=\\/dev\\/(zero|u?random)\\s+of=\\/dev\\/(sd[a-z]|nvme\\d|hd[a-z]|disk\\d|mmcblk\\d|xvd[a-z]|vd[a-z])\\b",
+    "\\bmkfs(\\.\\w+)?\\s+(-\\w+\\s+)*\\/dev\\/(sd[a-z]|nvme\\d|hd[a-z])\\b",
+    "\\bformat(\\.com)?\\s+[c-z]:\\s*\\/[qyu]",
+    "\\bcipher(\\.exe)?\\s+\\/w:",
+    "Remove-Item\\s+[^\\n]{0,30}[\\\"']?[cC]:\\\\{1,2}[\\\"']?\\s+[^\\n]{0,20}-Recurse[^\\n]{0,20}-Force",
+    "\\brd\\s+\\/s\\s+\\/q\\s+[cC]:\\\\{1,2}(\\s|$|Windows)",
+    "del\\s+(\\/[fsq]\\s+){2,3}[cC]:\\\\{1,2}\\*"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ],
+   "maxLength": 3000000
+  },
+  {
+   "id": "DESTROY-HOME-WIPE",
+   "title": "홈 디렉터리 전체 삭제",
+   "severity": "high",
+   "category": "파괴/랜섬웨어",
+   "description": "사용자 홈 폴더 전체를 지우는 명령입니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "im",
+   "patterns": [
+    "\\brm\\s+-[a-zA-Z]*(rf|fr)[a-zA-Z]*\\s+(~|\\$HOME|\\$\\{HOME\\})\\/?\\*?(\\s|$|[\\\"';])"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ],
+   "maxLength": 3000000
+  },
+  {
+   "id": "DESTROY-FORKBOMB",
+   "title": "포크 폭탄 (시스템 마비)",
+   "severity": "high",
+   "category": "파괴/랜섬웨어",
+   "description": "프로세스를 무한히 복제해 컴퓨터를 멈추게 합니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "(^|[\\s;&|'\\\"])\\:\\(\\)\\s*\\{\\s*:\\s*\\|\\s*:\\s*&\\s*\\}\\s*;\\s*:",
+    "\\bwhile\\s*\\(?\\s*true\\s*\\)?\\s*;?\\s*do\\s+\\$0\\s*&"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "DESTROY-MBR",
+   "title": "물리 디스크 직접 쓰기 (MBR 덮어쓰기)",
+   "severity": "high",
+   "category": "파괴/랜섬웨어",
+   "description": "디스크의 부트 영역에 직접 접근해 기록합니다. 부팅을 불가능하게 만드는 와이퍼·부트킷의 특징입니다 (디스크 관리 도구도 사용).",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "all",
+   "flags": "i",
+   "patterns": [
+    "\\\\\\\\\\.\\\\PhysicalDrive\\d",
+    "(WriteFile|\\.write\\(|Write-Output|FileStream)"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "STEAL-BROWSER",
+   "title": "브라우저 비밀번호·쿠키 탈취",
+   "severity": "high",
+   "category": "정보 탈취",
+   "description": "여러 브라우저의 저장된 비밀번호·쿠키 데이터베이스와 암호화 키에 접근합니다. 정보 탈취형 악성코드(스틸러)의 핵심 기능입니다.",
+   "scopes": [
+    "text"
+   ],
+   "match": 4,
+   "flags": "i",
+   "patterns": [
+    "(Google|BraveSoftware|Microsoft)[\\\\/]{1,2}(Chrome|Brave-Browser|Edge)[\\\\/]{1,2}User Data",
+    "Opera Software[\\\\/]{1,2}Opera (Stable|GX)",
+    "Yandex[\\\\/]{1,2}YandexBrowser",
+    "Mozilla[\\\\/]{1,2}Firefox[\\\\/]{1,2}Profiles",
+    "Application Support\\/(Google\\/Chrome|BraveSoftware|Microsoft Edge|Firefox)",
+    "[\\\"'\\\\/]Login Data[\\\"']?",
+    "\\blogins\\.json\\b|\\bkey4\\.db\\b",
+    "\\bencrypted_key\\b",
+    "\\bcookies\\.sqlite\\b|[\\\\/]Network[\\\\/]{1,2}Cookies\\b",
+    "CryptUnprotectData|win32crypt|\\bDPAPI\\b"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "STEAL-MULTI",
+   "title": "여러 종류의 개인정보 수집 (스틸러)",
+   "severity": "high",
+   "category": "정보 탈취",
+   "description": "브라우저, 암호화폐 지갑, 메신저, 게임/FTP 계정 등 서로 다른 종류의 민감 정보를 한꺼번에 노립니다. 정보 탈취형 악성코드의 전형입니다.",
+   "scopes": [
+    "text",
+    "strings"
+   ],
+   "match": 3,
+   "flags": "i",
+   "patterns": [
+    "(Login Data|logins\\.json|key4\\.db|cookies\\.sqlite)",
+    "(wallet\\.dat|nkbihfbeogaeaoehlefnkodbefgpgknn|Exodus|Electrum|Atomic Wallet|MetaMask)",
+    "Telegram Desktop[\\\\/]{1,2}tdata|[\\\\/]tdata[\\\\/]",
+    "discord(canary|ptb)?[\\\\/]{1,2}Local Storage[\\\\/]{1,2}leveldb",
+    "Steam[\\\\/]{1,2}config|loginusers\\.vdf|\\bssfn\\d",
+    "FileZilla[\\\\/]{1,2}(recentservers|sitemanager)\\.xml",
+    "(NordVPN|ProtonVPN|OpenVPN Connect)[\\\\/]",
+    "\\.ssh[\\\\/]{1,2}id_(rsa|ed25519)|\\.aws[\\\\/]{1,2}credentials"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "STEAL-CRYPTO-WALLET",
+   "title": "암호화폐 지갑 탈취",
+   "severity": "high",
+   "category": "정보 탈취",
+   "description": "여러 암호화폐 지갑 프로그램·브라우저 확장의 데이터 경로를 노립니다.",
+   "scopes": [
+    "text",
+    "strings"
+   ],
+   "match": 2,
+   "flags": "i",
+   "patterns": [
+    "\\bwallet\\.dat\\b",
+    "nkbihfbeogaeaoehlefnkodbefgpgknn",
+    "bfnaelmomeimhlpmgjnjophhpkkoljpa",
+    "hnfanknocfeofbddgcijnmhnfnkdnaad",
+    "fhbohimaelbohpjbbldcngcnapndodjp",
+    "egjidjbpglichdcondbcbdnbeeppgdph",
+    "ibnejdfjmmkpcnlpebklmnkoeoihofec",
+    "Exodus[\\\\/]{1,2}exodus\\.wallet",
+    "Electrum[\\\\/]{1,2}wallets",
+    "atomic[\\\\/]{1,2}Local Storage",
+    "Ethereum[\\\\/]{1,2}keystore",
+    "\\b(Coinomi|Guarda|Jaxx|Armory|Bytecoin)\\b[\\\\/]"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "STEAL-MESSENGER",
+   "title": "메신저·게임 계정 토큰 탈취",
+   "severity": "medium",
+   "category": "정보 탈취",
+   "description": "디스코드 토큰·텔레그램 세션·스팀 계정 파일 등을 노립니다.",
+   "scopes": [
+    "text",
+    "strings"
+   ],
+   "match": 2,
+   "flags": "i",
+   "patterns": [
+    "Telegram Desktop[\\\\/]{1,2}tdata",
+    "discord(canary|ptb)?[\\\\/]{1,2}Local Storage[\\\\/]{1,2}leveldb",
+    "\\[\\\\w-\\]\\{2[46]\\}\\\\\\.\\[\\\\w-\\]\\{6\\}\\\\\\.\\[\\\\w-\\]\\{(27|38)\\}",
+    "mfa\\\\\\.\\[\\\\w-\\]\\{84\\}",
+    "dQw4w9WgXcQ:",
+    "Steam[\\\\/]{1,2}config[\\\\/]{1,2}loginusers\\.vdf",
+    "FileZilla[\\\\/]{1,2}recentservers\\.xml"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "STEAL-MAC-PASSWORD-PHISH",
+   "title": "macOS 가짜 비밀번호 입력창",
+   "severity": "high",
+   "category": "정보 탈취",
+   "description": "AppleScript 로 시스템 대화상자를 흉내 내 사용자 비밀번호를 입력받고 검증합니다. AMOS 등 macOS 정보 탈취 악성코드의 전형적인 수법입니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "display\\s+dialog\\s+[^\\n]{0,300}with\\s+hidden\\s+answer",
+    "osascript[^\\n]{0,200}display\\s+dialog[^\\n]{0,300}(password|암호|비밀번호)",
+    "dscl\\s+(\\.|\\/Local\\/Default)\\s+-authonly"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "STEAL-MAC-KEYCHAIN",
+   "title": "macOS 키체인 접근",
+   "severity": "medium",
+   "category": "정보 탈취",
+   "description": "키체인에 저장된 비밀번호를 꺼내거나 키체인 파일을 복사합니다 (개발용 스크립트에서도 쓰일 수 있음).",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "security\\s+(find-generic-password|find-internet-password|dump-keychain)\\b",
+    "login\\.keychain(-db)?\\b",
+    "\\bchainbreaker\\b"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ],
+   "maxLength": 3000000
+  },
+  {
+   "id": "STEAL-MAC-TCC",
+   "title": "macOS 개인정보 보호(TCC) 데이터베이스 조작",
+   "severity": "high",
+   "category": "권한 상승",
+   "description": "카메라·마이크·파일 접근 권한을 관리하는 TCC 데이터베이스를 직접 수정하려고 합니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "(sqlite3|INSERT|UPDATE|REPLACE)[^\\n]{0,160}TCC\\.db",
+    "TCC\\.db[^\\n]{0,160}(INSERT|UPDATE|REPLACE)\\s"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "STEAL-CREDENTIAL-FILES",
+   "title": "여러 인증 정보 파일 수집",
+   "severity": "medium",
+   "category": "정보 탈취",
+   "description": "SSH 키·클라우드 자격증명·패스워드 파일 등 민감한 인증 파일 경로를 여러 개 참조합니다.",
+   "scopes": [
+    "text",
+    "strings"
+   ],
+   "match": 4,
+   "flags": "i",
+   "patterns": [
+    "\\/etc\\/shadow\\b",
+    "\\.ssh\\/id_(rsa|ed25519|ecdsa|dsa)\\b",
+    "\\.aws\\/credentials\\b",
+    "\\.kube\\/config\\b",
+    "\\.docker\\/config\\.json\\b",
+    "\\.git-credentials\\b",
+    "\\.npmrc\\b",
+    "\\.pypirc\\b",
+    "\\.netrc\\b",
+    "\\.config\\/gcloud\\b",
+    "\\.azure\\/(accessTokens|msal_token_cache)",
+    "\\.bash_history\\b",
+    "\\.config\\/solana\\/id\\.json|\\.ethereum\\/keystore"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ],
+   "maxLength": 3000000
+  },
+  {
+   "id": "STEAL-ENV-EXFIL",
+   "title": "환경 변수(API 키 등) 전체 수집 후 전송",
+   "severity": "medium",
+   "category": "데이터 유출",
+   "description": "환경 변수 전체를 모아 네트워크로 전송합니다. 악성 npm/PyPI 패키지가 API 키·토큰을 훔치는 대표적인 방법입니다.",
+   "scopes": [
+    "text"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "(JSON\\.stringify\\(\\s*process\\.env\\s*\\)|json\\.dumps\\(\\s*(dict\\(\\s*)?os\\.environ\\s*\\)?\\s*\\)|Get-ChildItem\\s+env:[^\\n]{0,80}\\|\\s*(ConvertTo-Json|Out-String)|\\bprintenv\\s*\\|\\s*(curl|base64|nc)\\b|\\benv\\s*\\|\\s*curl\\b)[\\s\\S]{0,400}(\\bfetch\\s*\\(|axios\\.post|requests\\.post|https?\\.request\\(|XMLHttpRequest|curl\\s+[^\\n]{0,40}(-d|--data|-F)|urlopen\\(|sendBeacon|Invoke-(WebRequest|RestMethod)[^\\n]{0,80}-Method\\s+Post)",
+    "(\\bfetch\\s*\\(|axios\\.post|requests\\.post|https?\\.request\\(|XMLHttpRequest|curl\\s+[^\\n]{0,40}(-d|--data|-F)|urlopen\\(|sendBeacon|Invoke-(WebRequest|RestMethod)[^\\n]{0,80}-Method\\s+Post)[\\s\\S]{0,400}(JSON\\.stringify\\(\\s*process\\.env\\s*\\)|json\\.dumps\\(\\s*(dict\\(\\s*)?os\\.environ\\s*\\)?\\s*\\)|Get-ChildItem\\s+env:[^\\n]{0,80}\\|\\s*(ConvertTo-Json|Out-String)|\\bprintenv\\s*\\|\\s*(curl|base64|nc)\\b|\\benv\\s*\\|\\s*curl\\b)"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "STEAL-WIN-CRED-DUMP",
+   "title": "Windows 계정 비밀번호 해시 덤프",
+   "severity": "critical",
+   "category": "정보 탈취",
+   "description": "LSASS 메모리·SAM 레지스트리·도메인 데이터베이스에서 계정 비밀번호(해시)를 빼내는 명령입니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "sekurlsa::",
+    "lsadump::",
+    "kerberos::(golden|ptt|list)",
+    "procdump(64)?(\\.exe)?\\s+[^\\n]{0,40}-ma\\s+lsass",
+    "comsvcs(\\.dll)?[^\\n]{0,40}MiniDump",
+    "reg(\\.exe)?\\s+save\\s+hklm\\\\{1,2}(sam|system|security)\\b",
+    "\\bntdsutil\\b[^\\n]{0,60}(ifm|create full)",
+    "Out-Minidump|Get-ProcessMiniDump"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "STEAL-CLIPBOARD",
+   "title": "클립보드 암호화폐 주소 바꿔치기 (클리퍼)",
+   "severity": "high",
+   "category": "정보 탈취",
+   "description": "클립보드를 감시하다가 암호화폐 지갑 주소를 공격자의 주소로 바꿔치기합니다.",
+   "scopes": [
+    "text",
+    "strings"
+   ],
+   "match": "all",
+   "flags": "i",
+   "patterns": [
+    "(GetClipboardData|SetClipboardData|clipboard\\.(readText|writeText)|pyperclip\\.(paste|copy)|Clipboard\\.(GetText|SetText)|\\bpbpaste\\b|Get-Clipboard|Set-Clipboard)",
+    "(\\^\\(?bc1|\\^0x\\[a-fA-F0-9\\]\\{40\\}|\\[13\\]\\[a-km-zA-HJ-NP-Z1-9\\]|\\^\\[13\\]|\\^T\\[A-Za-z1-9\\]\\{33\\}|\\^4\\[0-9AB\\])"
+   ]
+  },
+  {
+   "id": "STEAL-KEYLOGGER",
+   "title": "키 입력 기록 (키로거)",
+   "severity": "medium",
+   "category": "키로깅",
+   "description": "사용자가 누르는 키를 가로채 기록합니다.",
+   "scopes": [
+    "text",
+    "strings"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "from\\s+pynput(\\.keyboard)?\\s+import\\s+[^\\n]*(Listener|Key)",
+    "keyboard\\.Listener\\(\\s*on_press",
+    "\\bpyxhook\\b|pyHook\\.HookManager",
+    "keyboard\\.(on_press|hook)\\(\\s*\\w+\\s*\\)",
+    "SetWindowsHookEx(A|W)?\\s*\\(\\s*(WH_KEYBOARD_LL|13)\\b",
+    "\\[DllImport\\([^)]*user32[^)]*\\)\\][^\\n]{0,120}GetAsyncKeyState"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "STEAL-WEB-KEYLOGGER",
+   "title": "웹페이지 키 입력 수집 후 외부 전송",
+   "severity": "low",
+   "category": "키로깅",
+   "description": "웹페이지에서 키 입력을 받아 외부로 보내는 코드가 있습니다. 분석 도구일 수도 있지만 입력값 탈취 스크립트의 형태입니다.",
+   "scopes": [
+    "text"
+   ],
+   "match": "all",
+   "flags": "i",
+   "patterns": [
+    "addEventListener\\(\\s*['\\\"]key(down|press|up)['\\\"]",
+    "(navigator\\.sendBeacon|new\\s+Image\\(\\)\\.src\\s*=|\\.src\\s*=\\s*['\\\"]https?:[^'\\\"]*\\?[^'\\\"]*['\\\"]\\s*\\+)"
+   ],
+   "exts": [
+    ".js",
+    ".html",
+    ".htm",
+    ".php"
+   ]
+  },
+  {
+   "id": "STEAL-SKIMMER",
+   "title": "결제 카드 정보 스키머",
+   "severity": "high",
+   "category": "정보 탈취",
+   "description": "결제 양식의 카드 번호·CVV 를 읽어 외부 서버로 몰래 보내는 웹 스키머(Magecart 계열) 형태입니다.",
+   "scopes": [
+    "text"
+   ],
+   "match": "all",
+   "flags": "i",
+   "patterns": [
+    "(cc_?number|card_?number|cardnumber|ccnum|cc-number|card\\[number\\])",
+    "\\b(cvv2?|cvc|security_?code|card_?code)\\b",
+    "(btoa\\(|atob\\(|JSON\\.stringify)",
+    "(XMLHttpRequest|fetch\\(|sendBeacon|new\\s+Image\\(\\)|WebSocket\\()",
+    "(document\\.forms|querySelectorAll\\(\\s*['\\\"](input|form)|\\.onsubmit|addEventListener\\(\\s*['\\\"](submit|click|change|blur)['\\\"])"
+   ],
+   "exts": [
+    ".js",
+    ".html",
+    ".htm",
+    ".php",
+    ".phtml"
+   ],
+   "maxLength": 300000
+  },
+  {
+   "id": "STEAL-SCREEN-EXFIL",
+   "title": "화면 캡처 후 외부 전송",
+   "severity": "medium",
+   "category": "정보 탈취",
+   "description": "화면을 캡처해 메신저 봇·웹훅·메일로 보냅니다.",
+   "scopes": [
+    "text",
+    "strings"
+   ],
+   "match": "all",
+   "flags": "i",
+   "patterns": [
+    "(ImageGrab\\.grab|pyautogui\\.screenshot|\\bmss\\(\\)\\.(grab|shot)|screencapture\\s+-x|CopyFromScreen|desktopCapturer)",
+    "(discord(app)?\\.com\\/api\\/webhooks|api\\.telegram\\.org\\/bot|smtplib|requests\\.post|sendDocument|sendPhoto)"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "EXFIL-DISCORD-WEBHOOK",
+   "title": "디스코드 웹훅 주소 포함",
+   "severity": "medium",
+   "category": "데이터 유출",
+   "description": "정보 탈취 악성코드가 훔친 데이터를 보내는 통로로 매우 자주 쓰입니다 (정상 봇도 사용).",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "discord(app)?\\.com\\/api\\/webhooks\\/\\d{15,20}\\/[\\w-]{30,}"
+   ]
+  },
+  {
+   "id": "EXFIL-TELEGRAM-BOT",
+   "title": "텔레그램 봇 토큰 포함",
+   "severity": "medium",
+   "category": "데이터 유출",
+   "description": "텔레그램 봇 API 는 탈취 데이터 전송·원격 명령 채널로 자주 악용됩니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "api\\.telegram\\.org\\/bot\\d{6,12}:[\\w-]{30,}",
+    "\\b\\d{8,12}:AA[\\w-]{33}\\b"
+   ]
+  },
+  {
+   "id": "EXFIL-DROP-SITES",
+   "title": "익명 파일 공유·터널링·외부 수집 서비스 주소",
+   "severity": "low",
+   "category": "데이터 유출",
+   "description": "익명 업로드, 터널(ngrok 등), 요청 수집 서비스는 데이터 유출이나 C2(명령 서버) 통로로 악용됩니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "(pastebin\\.com\\/raw|paste\\.ee\\/r\\/|hastebin\\.com\\/raw|rentry\\.(co|org)\\/\\w+\\/raw|transfer\\.sh\\/|\\bfile\\.io\\/|anonfiles\\.com|gofile\\.io\\/|\\b0x0\\.st\\b|[\\w-]+\\.ngrok(-free)?\\.(io|app|dev)|[\\w-]+\\.trycloudflare\\.com|webhook\\.site\\/|requestbin\\.|[\\w-]+\\.pipedream\\.net|\\.interact\\.sh|\\.oast\\.(fun|pro|live|site|online|me)|burpcollaborator\\.net|[\\w-]+\\.serveo\\.net|\\.loca\\.lt\\b)"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "EXFIL-TOR",
+   "title": "Tor 숨은 서비스(.onion) 주소",
+   "severity": "medium",
+   "category": "C2 통신",
+   "description": "추적이 어려운 Tor 네트워크 주소입니다. 랜섬웨어 협상 사이트·C2 서버에 자주 쓰입니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "\\b[a-z2-7]{56}\\.onion\\b",
+    "\\b[a-z2-7]{16}\\.onion\\b"
+   ]
+  },
+  {
+   "id": "C2-DYNAMIC-DNS",
+   "title": "동적 DNS 도메인",
+   "severity": "low",
+   "category": "C2 통신",
+   "description": "무료 동적 DNS 도메인은 원격 제어 악성코드(RAT) 의 접속 주소로 자주 쓰입니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "\\b[\\w-]+\\.(duckdns\\.org|no-ip\\.(org|biz|info)|ddns\\.net|hopto\\.org|zapto\\.org|sytes\\.net|serveftp\\.com|myftp\\.(biz|org)|dynu\\.net|freedns\\.afraid\\.org|3utilities\\.com|bounceme\\.net|servehttp\\.com|ddnsking\\.com|linkpc\\.net)\\b"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "MINER-CRYPTO",
+   "title": "암호화폐 채굴기",
+   "severity": "high",
+   "category": "채굴",
+   "description": "컴퓨터 자원을 몰래 써서 암호화폐를 채굴하는 프로그램의 흔적입니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "\\bxmrig\\b",
+    "stratum\\+(tcp|ssl|tls):\\/\\/",
+    "--donate-level",
+    "\\b(pool\\.)?(minexmr|supportxmr|moneroocean|nanopool|hashvault|2miners|herominers|unmineable|c3pool|f2pool|nicehash|kryptex)\\.(com|org|net|pro|stream|io)\\b",
+    "\\bcryptonight\\b",
+    "\\\"algo\\\"\\s*:\\s*\\\"(rx\\/0|cn\\/r|randomx)\\\"",
+    "\\b(xmr-stak|ccminer|cpuminer|nbminer|lolminer|phoenixminer|t-rex-miner)\\b"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "MINER-WEB",
+   "title": "웹 브라우저 채굴 스크립트",
+   "severity": "high",
+   "category": "채굴",
+   "description": "웹사이트 방문자의 CPU 로 몰래 암호화폐를 채굴하는 스크립트입니다.",
+   "scopes": [
+    "text"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "coinhive(\\.min)?\\.js|CoinHive\\.(Anonymous|User)|coin-hive\\.com|cryptoloot|crypto-loot\\.com|webminepool|deepMiner|jsecoin|minero\\.cc|coinimp\\.com|webmine\\.pro|monerominer\\.rocks"
+   ]
+  },
+  {
+   "id": "WEBSHELL-PHP-INPUT",
+   "title": "웹 요청 값을 그대로 실행하는 PHP 코드 (웹셸)",
+   "severity": "critical",
+   "category": "웹셸",
+   "description": "URL·폼으로 전달된 값을 명령이나 코드로 실행합니다. 서버를 원격 조종하는 웹셸의 핵심 구조입니다.",
+   "scopes": [
+    "text",
+    "strings"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "\\b(eval|assert|system|passthru|shell_exec|exec|popen|proc_open|pcntl_exec|create_function)\\s*\\(\\s*(@?\\$_(GET|POST|REQUEST|COOKIE|SERVER|FILES)\\b|stripslashes\\s*\\(\\s*\\$_(GET|POST|REQUEST)|base64_decode\\s*\\(\\s*\\$_(GET|POST|REQUEST|COOKIE)|gzinflate\\s*\\(\\s*base64_decode\\s*\\(\\s*\\$_)",
+    "`\\s*\\$_(GET|POST|REQUEST|COOKIE)\\[",
+    "@?\\$_(GET|POST|REQUEST|COOKIE)\\s*\\[[^\\]]{1,40}\\]\\s*\\(\\s*@?\\$_(GET|POST|REQUEST|COOKIE)",
+    "\\$\\w+\\s*=\\s*\\$_(GET|POST|REQUEST|COOKIE)\\s*\\[[^\\]]+\\]\\s*;\\s*@?(eval|assert|system|exec|passthru|shell_exec)\\s*\\(\\s*\\$\\w+\\s*\\)"
+   ]
+  },
+  {
+   "id": "WEBSHELL-PHP-OBF",
+   "title": "난독화된 PHP 코드 실행",
+   "severity": "high",
+   "category": "웹셸",
+   "description": "압축·인코딩된 PHP 코드를 풀어서 실행합니다. 웹셸과 사이트 감염 코드의 전형적인 형태입니다.",
+   "scopes": [
+    "text",
+    "strings"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "\\beval\\s*\\(\\s*(gzinflate|gzuncompress|gzdecode|str_rot13|base64_decode|hex2bin|strrev|convert_uudecode|urldecode|rawurldecode)\\s*\\(",
+    "preg_replace\\s*\\(\\s*['\\\"]([^\\w\\s])[^'\\\"]{0,200}\\1[imsx]*e[imsx]*['\\\"]",
+    "\\bassert\\s*\\(\\s*(base64_decode|str_rot13|gzinflate)\\s*\\(",
+    "(\\$\\w+\\s*=\\s*['\\\"](as|ass|asse|eva|ev|sys|syst|bas|base64_|gzin)['\\\"]\\s*\\.\\s*['\\\"][^'\\\"]{1,12}['\\\"]\\s*;)"
+   ]
+  },
+  {
+   "id": "WEBSHELL-KNOWN",
+   "title": "알려진 웹셸 이름",
+   "severity": "high",
+   "category": "웹셸",
+   "description": "유명한 웹셸·해킹 패널의 고유 이름이 들어 있습니다.",
+   "scopes": [
+    "text",
+    "strings"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "\\b(c99shell|r57shell|b374k|FilesMan|WSOsetcookie|IndoXploit|phpspy|Weevely|AK-74 Security|NGHshell|PHPJackal|Uname:.{0,40}Safe mode)\\b"
+   ],
+   "maxLength": 3000000
+  },
+  {
+   "id": "WEBSHELL-JSP",
+   "title": "JSP 웹셸",
+   "severity": "critical",
+   "category": "웹셸",
+   "description": "웹 요청 값을 운영체제 명령으로 실행합니다.",
+   "scopes": [
+    "text",
+    "strings"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "Runtime\\.getRuntime\\(\\)\\.exec\\(\\s*request\\.getParameter\\(",
+    "ProcessBuilder\\([^)]{0,80}request\\.getParameter",
+    "\\.exec\\(\\s*request\\.getParameter\\(",
+    "defineClass\\([^)]{0,200}\\)[^\\n]{0,200}(request\\.getReader|request\\.getParameter)"
+   ]
+  },
+  {
+   "id": "WEBSHELL-ASP",
+   "title": "ASP/ASPX 웹셸",
+   "severity": "critical",
+   "category": "웹셸",
+   "description": "웹 요청 값을 코드나 명령으로 실행합니다.",
+   "scopes": [
+    "text",
+    "strings"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "Process\\.Start\\([^)]{0,120}Request(\\.(Form|QueryString|Item|Params))?\\s*\\[",
+    "\\beval\\s*\\(\\s*Request(\\.Item)?\\s*\\[",
+    "\\bExecute(Global)?\\s*\\(?\\s*Request(\\.Form|\\.QueryString)?\\s*\\(",
+    "<%@\\s*Page\\s+Language\\s*=\\s*[\\\"']Jscript[\\\"'][^%]*%>\\s*<%\\s*eval\\("
+   ]
+  },
+  {
+   "id": "SUPPLY-NPM-INSTALL-SCRIPT",
+   "title": "npm 설치 시 원격 코드 실행",
+   "severity": "high",
+   "category": "공급망",
+   "description": "패키지를 설치하는 순간 자동 실행되는 스크립트가 외부에서 코드를 받거나 셸 명령을 실행합니다. 악성 npm 패키지의 대표적인 수법입니다.",
+   "scopes": [
+    "text"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "\\\"(preinstall|install|postinstall|preuninstall|prepare)\\\"\\s*:\\s*\\\"[^\\\"]*(curl\\s|wget\\s|\\|\\s*(ba|z)?sh\\b|powershell|pwsh|bash\\s+-c|base64|https?:\\/\\/|\\bnc\\s|mshta|certutil)"
+   ],
+   "paths": "(^|/)package\\.json$"
+  },
+  {
+   "id": "SUPPLY-PY-SETUP",
+   "title": "setup.py 가 설치 중 네트워크 접속 후 명령 실행",
+   "severity": "medium",
+   "category": "공급망",
+   "description": "파이썬 패키지 설치 과정에서 인터넷에 접속하고 명령을 실행합니다. 악성 PyPI 패키지에서 흔한 구조입니다.",
+   "scopes": [
+    "text"
+   ],
+   "match": "all",
+   "flags": "i",
+   "patterns": [
+    "(urllib\\.request|urlopen|requests\\.(get|post)|socket\\.socket|http\\.client|httpx\\.)",
+    "(os\\.system|subprocess\\.|\\bexec\\(|\\beval\\(|os\\.popen)"
+   ],
+   "paths": "(^|/)setup\\.py$"
+  },
+  {
+   "id": "SUPPLY-PY-PTH",
+   "title": "파이썬 시작 시 자동 실행되는 .pth 코드",
+   "severity": "high",
+   "category": "공급망",
+   "description": ".pth 파일의 import 줄은 파이썬이 실행될 때마다 자동 실행됩니다. 여기에 디코딩·네트워크·실행 코드가 있으면 매우 위험합니다.",
+   "scopes": [
+    "text"
+   ],
+   "match": "all",
+   "flags": "i",
+   "patterns": [
+    "(^|\\n)\\s*import\\s",
+    "(exec\\(|eval\\(|b64decode|urlopen|urllib|subprocess|socket|os\\.system|marshal|zlib|requests)"
+   ],
+   "exts": [
+    ".pth"
+   ]
+  },
+  {
+   "id": "SUPPLY-GH-PWN-REQUEST",
+   "title": "위험한 GitHub Actions 워크플로 (pwn request)",
+   "severity": "high",
+   "category": "공급망",
+   "description": "외부 PR 의 코드를 저장소 비밀값 권한으로 실행할 수 있는 구성입니다. CI 를 통한 공급망 공격에 악용됩니다.",
+   "scopes": [
+    "text"
+   ],
+   "match": "all",
+   "flags": "i",
+   "patterns": [
+    "\\bpull_request_target\\b",
+    "ref:\\s*\\$\\{\\{\\s*github\\.event\\.pull_request\\.head\\.(sha|ref)"
+   ],
+   "paths": "\\.github/workflows/[^/]+\\.ya?ml$"
+  },
+  {
+   "id": "SUPPLY-GH-SECRETS-DUMP",
+   "title": "GitHub Actions 비밀값 전체 출력/전송",
+   "severity": "high",
+   "category": "공급망",
+   "description": "워크플로가 저장소의 모든 비밀값(secrets) 을 한꺼번에 꺼냅니다. 비밀값 탈취 공격에서 쓰이는 형태입니다.",
+   "scopes": [
+    "text"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "toJSON\\(\\s*secrets\\s*\\)"
+   ],
+   "paths": "\\.github/workflows/[^/]+\\.ya?ml$"
+  },
+  {
+   "id": "SUPPLY-GH-INJECTION",
+   "title": "GitHub Actions 스크립트 인젝션 위험",
+   "severity": "medium",
+   "category": "공급망",
+   "description": "이슈·PR 제목/본문 같은 외부 입력을 run 명령에 그대로 넣고 있어, 공격자가 명령을 끼워 넣을 수 있습니다.",
+   "scopes": [
+    "text"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "run:[^\\n]*\\$\\{\\{\\s*github\\.event\\.(issue|pull_request|comment|review|head_commit|discussion)\\.(title|body|head\\.ref|message)"
+   ],
+   "paths": "\\.github/workflows/[^/]+\\.ya?ml$"
+  },
+  {
+   "id": "HIDDEN-BIDI",
+   "title": "소스코드 안의 양방향 제어 문자 (Trojan Source)",
+   "severity": "high",
+   "category": "위장",
+   "description": "눈에 보이는 코드와 실제 실행되는 코드를 다르게 만드는 유니코드 제어 문자입니다 (CVE-2021-42574).",
+   "scopes": [
+    "text"
+   ],
+   "match": "any",
+   "flags": "",
+   "patterns": [
+    "[\\u202A-\\u202E\\u2066-\\u2069]"
+   ],
+   "exts": [
+    ".js",
+    ".mjs",
+    ".cjs",
+    ".jsx",
+    ".ts",
+    ".tsx",
+    ".py",
+    ".c",
+    ".cc",
+    ".cpp",
+    ".h",
+    ".hpp",
+    ".java",
+    ".kt",
+    ".go",
+    ".rs",
+    ".rb",
+    ".php",
+    ".cs",
+    ".swift",
+    ".m",
+    ".sh",
+    ".bash",
+    ".zsh",
+    ".ps1",
+    ".psm1",
+    ".lua",
+    ".pl",
+    ".scala",
+    ".vue",
+    ".svelte",
+    ".dart"
+   ],
+   "maxLength": 400000
+  },
+  {
+   "id": "HIDDEN-INVISIBLE-CODE",
+   "title": "보이지 않는 유니코드 문자로 숨긴 코드",
+   "severity": "high",
+   "category": "위장",
+   "description": "화면에 보이지 않는 유니코드 문자(변형 선택자·태그 문자 등) 가 대량으로 들어 있습니다. 편집기에서 빈칸처럼 보이는 곳에 악성 코드를 숨기는 최신 공급망 공격 수법입니다.",
+   "scopes": [
+    "text"
+   ],
+   "match": "any",
+   "flags": "",
+   "patterns": [
+    "(\\uDB40[\\uDC00-\\uDDEF]){8,}",
+    "[\\uFE00-\\uFE0F]{8,}",
+    "[\\u200B\\u200C\\u200D\\u2060\\u3164\\u115F\\u1160]{12,}"
+   ],
+   "exts": [
+    ".js",
+    ".mjs",
+    ".cjs",
+    ".jsx",
+    ".ts",
+    ".tsx",
+    ".py",
+    ".c",
+    ".cc",
+    ".cpp",
+    ".h",
+    ".hpp",
+    ".java",
+    ".kt",
+    ".go",
+    ".rs",
+    ".rb",
+    ".php",
+    ".cs",
+    ".swift",
+    ".m",
+    ".sh",
+    ".bash",
+    ".zsh",
+    ".ps1",
+    ".psm1",
+    ".lua",
+    ".pl",
+    ".scala",
+    ".vue",
+    ".svelte",
+    ".dart",
+    ".json",
+    ".html",
+    ".htm"
+   ]
+  },
+  {
+   "id": "HIDDEN-ZEROWIDTH",
+   "title": "소스코드 안의 폭 없는 문자",
+   "severity": "low",
+   "category": "위장",
+   "description": "보이지 않는 문자(제로폭 공백 등) 가 코드에 들어 있습니다. 변수 이름을 똑같아 보이게 위장할 수 있습니다.",
+   "scopes": [
+    "text"
+   ],
+   "match": "any",
+   "flags": "",
+   "patterns": [
+    "[\\u200B\\u200C\\u200D\\u2060\\u3164]"
+   ],
+   "exts": [
+    ".js",
+    ".mjs",
+    ".cjs",
+    ".jsx",
+    ".ts",
+    ".tsx",
+    ".py",
+    ".c",
+    ".cc",
+    ".cpp",
+    ".h",
+    ".hpp",
+    ".java",
+    ".kt",
+    ".go",
+    ".rs",
+    ".rb",
+    ".php",
+    ".cs",
+    ".swift",
+    ".m",
+    ".sh",
+    ".bash",
+    ".zsh",
+    ".ps1",
+    ".psm1",
+    ".lua",
+    ".pl",
+    ".scala",
+    ".vue",
+    ".svelte",
+    ".dart"
+   ]
+  },
+  {
+   "id": "HIDDEN-IFRAME",
+   "title": "숨겨진 iframe",
+   "severity": "medium",
+   "category": "위장",
+   "description": "크기가 0 이거나 보이지 않게 설정된 iframe 으로 다른 사이트를 몰래 불러옵니다 (드라이브 바이 다운로드·광고 사기).",
+   "scopes": [
+    "text"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "<iframe[^>]{0,300}(width\\s*=\\s*[\\\"']?0[\\\"'\\s>]|height\\s*=\\s*[\\\"']?0[\\\"'\\s>]|display\\s*:\\s*none|visibility\\s*:\\s*hidden)[^>]{0,300}src\\s*=\\s*[\\\"']?https?:",
+    "<iframe[^>]{0,300}src\\s*=\\s*[\\\"']?https?:[^>]{0,300}(width\\s*=\\s*[\\\"']?0[\\\"'\\s>]|height\\s*=\\s*[\\\"']?0[\\\"'\\s>]|display\\s*:\\s*none|visibility\\s*:\\s*hidden)"
+   ],
+   "exts": [
+    ".html",
+    ".htm",
+    ".php",
+    ".js",
+    ".svg",
+    ".asp",
+    ".aspx",
+    ".jsp"
+   ]
+  },
+  {
+   "id": "HTML-SMUGGLING",
+   "title": "HTML 스머글링 (페이지 안에서 파일 생성)",
+   "severity": "high",
+   "category": "다운로드/실행",
+   "description": "웹페이지 안에 숨긴 데이터로 파일을 만들어 자동 다운로드시킵니다. 메일 첨부 HTML 로 보안 장비를 우회해 악성코드를 전달하는 수법입니다.",
+   "scopes": [
+    "text"
+   ],
+   "match": "all",
+   "flags": "i",
+   "patterns": [
+    "(msSaveOrOpenBlob|URL\\.createObjectURL|createObjectURL)",
+    "(\\.download\\s*=|setAttribute\\(\\s*['\\\"]download['\\\"])",
+    "(atob\\s*\\(|Uint8Array|charCodeAt)",
+    "[A-Za-z0-9+/]{2000,}"
+   ],
+   "exts": [
+    ".html",
+    ".htm",
+    ".svg",
+    ".shtml",
+    ".xhtml",
+    ".js"
+   ]
+  },
+  {
+   "id": "SVG-SCRIPT",
+   "title": "SVG 이미지 안의 스크립트",
+   "severity": "medium",
+   "category": "스크립트",
+   "description": "이미지 파일(SVG) 안에 자바스크립트가 들어 있습니다. 피싱 메일 첨부 SVG 에서 리디렉션·악성 다운로드에 쓰입니다.",
+   "scopes": [
+    "text"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "<script[\\s>]|\\bon(load|click|mouseover|error)\\s*=\\s*[\\\"']|javascript:"
+   ],
+   "exts": [
+    ".svg"
+   ]
+  },
+  {
+   "id": "REDIRECT-OBF",
+   "title": "난독화된 자동 리디렉션",
+   "severity": "medium",
+   "category": "피싱",
+   "description": "인코딩된 주소로 즉시 다른 사이트로 이동시킵니다. 피싱·악성 사이트로 보내는 첨부 파일에서 흔합니다.",
+   "scopes": [
+    "text"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "(window|document|top|self)\\.location(\\.href)?\\s*=\\s*(atob|unescape|decodeURIComponent)\\s*\\(",
+    "location\\.(replace|assign)\\s*\\(\\s*(atob|unescape|decodeURIComponent)\\s*\\("
+   ],
+   "exts": [
+    ".html",
+    ".htm",
+    ".svg",
+    ".js",
+    ".shtml"
+   ]
+  },
+  {
+   "id": "SCF-URL-NTLM",
+   "title": "원격 아이콘/주소로 NTLM 해시 유출",
+   "severity": "medium",
+   "category": "정보 탈취",
+   "description": "폴더를 여는 것만으로 원격 서버에 접속해 Windows 로그인 해시를 넘겨줄 수 있는 설정입니다.",
+   "scopes": [
+    "text"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "(IconFile|IconResource|URL|ImageResource)\\s*=\\s*\\\\\\\\[\\w.\\-]+\\\\",
+    "(IconFile|URL)\\s*=\\s*file:\\/\\/[^\\n]{0,4}[\\w.\\-]+\\/"
+   ],
+   "exts": [
+    ".scf",
+    ".url",
+    ".library-ms",
+    ".searchconnector-ms",
+    ".ini",
+    ".lnk"
+   ]
+  },
+  {
+   "id": "DESKTOP-ENTRY-EXEC",
+   "title": "Linux 바로가기(.desktop) 가 원격 코드 실행",
+   "severity": "medium",
+   "category": "위장",
+   "description": ".desktop 파일이 문서처럼 보이지만 실행하면 외부에서 코드를 받아 실행합니다.",
+   "scopes": [
+    "text"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "Exec\\s*=[^\\n]{0,300}(curl|wget|base64|\\|\\s*(ba)?sh|python3?\\s+-c|\\/dev\\/tcp)"
+   ],
+   "exts": [
+    ".desktop"
+   ]
+  },
+  {
+   "id": "TOOL-MIMIKATZ",
+   "title": "Mimikatz (계정 비밀번호 탈취 도구)",
+   "severity": "critical",
+   "category": "해킹 도구",
+   "description": "윈도우 메모리에서 비밀번호와 인증 정보를 빼내는 유명한 해킹 도구입니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "\\bmimikatz\\b",
+    "gentilkiwi",
+    "Invoke-Mimikatz",
+    "\\bmimilib\\b",
+    "\\bmimidrv\\b"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "TOOL-COBALTSTRIKE",
+   "title": "Cobalt Strike 비컨",
+   "severity": "critical",
+   "category": "해킹 도구",
+   "description": "실제 공격 그룹이 가장 많이 사용하는 원격 제어(C2) 도구의 흔적입니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "\\bbeacon(\\.x64)?\\.dll\\b",
+    "%s as %s\\\\%s: %d",
+    "\\\\\\\\\\.\\\\pipe\\\\(MSSE-\\d+-server|postex_|status_\\d|msagent_)",
+    "\\bcobaltstrike\\b",
+    "ReflectiveLoader@\\d"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "TOOL-REFLECTIVE-LOADER",
+   "title": "리플렉티브 DLL 로더",
+   "severity": "high",
+   "category": "코드 인젝션",
+   "description": "디스크에 파일을 남기지 않고 메모리에서 DLL 을 실행하는 기법입니다. 침투 도구·악성코드에서 흔합니다.",
+   "scopes": [
+    "strings",
+    "text"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "\\bReflectiveLoader\\b",
+    "\\b_ReflectiveLoader@",
+    "\\bsRDI\\b|ConvertToShellcode"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "TOOL-METASPLOIT",
+   "title": "Metasploit / Meterpreter",
+   "severity": "high",
+   "category": "해킹 도구",
+   "description": "침투 테스트 프레임워크 Metasploit 으로 생성된 페이로드의 흔적입니다. 본인이 테스트 중이 아니라면 공격 도구입니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "\\bmeterpreter\\b",
+    "\\bmetsrv\\b",
+    "\\bmsfvenom\\b",
+    "\\bmsfpayload\\b",
+    "PAYLOAD_UUID",
+    "\\bstdapi_(sys|fs|net)_"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "TOOL-OFFENSIVE",
+   "title": "공격/침투 도구",
+   "severity": "high",
+   "category": "해킹 도구",
+   "description": "권한 상승·계정 탈취·내부망 이동에 쓰이는 침투 도구입니다. 보안 담당자가 설치한 것이 아니라면 침해 흔적일 수 있습니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "Invoke-(Shellcode|ReflectivePEInjection|DllInjection|TokenManipulation|Kerberoast|BloodHound|PowerShellTcp|Inveigh|SMBExec|WMIExec|ACLScanner|ShareFinder|UserHunter|PSInject|NinjaCopy|CredentialInjection)\\b",
+    "\\bPowerView\\.ps1\\b|\\bPowerUp\\.ps1\\b|\\bGet-GPPPassword\\b",
+    "\\bSharpHound\\b",
+    "\\bRubeus\\b",
+    "\\bSeatbelt\\.exe\\b|\\bSharpUp\\b",
+    "\\bLaZagne\\b",
+    "\\bCertify\\.exe\\b",
+    "\\bsecretsdump(\\.py)?\\b",
+    "\\b(psexec|wmiexec|smbexec|atexec|dcomexec)\\.py\\b",
+    "\\bkerbrute\\b",
+    "\\bnanodump\\b",
+    "\\bpypykatz\\b",
+    "\\b(crackmapexec|netexec)\\b",
+    "\\bResponder\\.py\\b",
+    "\\bchisel\\s+(server|client)\\b",
+    "\\bligolo(-ng)?\\b",
+    "\\bPEASS-ng\\b|\\b(lin|win)peas(\\.sh|\\.exe)?\\b"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "MALWARE-FAMILY",
+   "title": "알려진 악성코드 이름",
+   "severity": "high",
+   "category": "악성코드 패밀리",
+   "description": "원격 제어 악성코드(RAT)·정보 탈취 악성코드의 고유 이름이나 내부 식별자가 들어 있습니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "\\b(njRAT|DarkComet|QuasarRAT|Quasar\\.Client|Quasar\\.Common|AsyncRAT|AsyncClient\\.|NanoCore|Remcos|DCRat|XWorm|AgentTesla|Agent\\s+Tesla|RedLine\\s*Stealer|LummaC2|Lumma\\s*Stealer|StealC|Vidar\\s*Stealer|Raccoon\\s*Stealer|Atomic\\s*(macOS\\s*)?Stealer|AMOS\\s*Stealer|Formbook|SnakeKeylogger|Snake\\s*Keylogger|WarzoneRAT|AveMaria|NetWire|Gh0st\\s*RAT|PlugX|BlackShades|Orcus\\s*RAT|VenomRAT|XenoRAT|SpyNote|Cerberus\\s*Banker|Hydra\\s*Banker)\\b",
+    "\\bsliverpb\\b|github\\.com\\/bishopfox\\/sliver",
+    "\\bHavoc\\s*C2\\b|\\bdemon\\.x64\\b",
+    "\\bBruteRatel\\b|\\bbadger_x64\\b",
+    "\\bMythic\\s*C2\\b|\\bApollo\\.exe\\b"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "EXPLOIT-LOG4SHELL",
+   "title": "Log4Shell 공격 문자열",
+   "severity": "high",
+   "category": "익스플로잇",
+   "description": "Log4j 취약점(CVE-2021-44228) 을 노리는 JNDI 조회 문자열입니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "\\$\\{jndi:(ldap|ldaps|rmi|dns|iiop|http|nis|nds|corba)s?:\\/\\/",
+    "\\$\\{\\$\\{(::-j|lower:j|upper:j)",
+    "\\$\\{(lower|upper|::-)[^}]{0,10}\\}\\$\\{(lower|upper|::-)[^}]{0,10}\\}[^\\n]{0,40}:\\/\\/"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "EXPLOIT-PDF-JS",
+   "title": "PDF 자바스크립트 취약점 공격 함수",
+   "severity": "high",
+   "category": "익스플로잇",
+   "description": "과거 Adobe Reader 취약점 공격에 쓰인 함수나 첨부 파일 자동 실행 코드입니다.",
+   "scopes": [
+    "doc",
+    "text"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "util\\.printf\\s*\\(\\s*['\\\"]%45000f",
+    "Collab\\.(getIcon|collectEmailInfo)",
+    "media\\.newPlayer\\s*\\(\\s*null",
+    "spell\\.customDictionaryOpen",
+    "exportDataObject\\s*\\([^)]{0,200}nLaunch\\s*:\\s*[12]",
+    "app\\.launchURL\\s*\\(",
+    "getAnnots\\s*\\(\\s*\\{\\s*nPage"
+   ]
+  },
+  {
+   "id": "EXPLOIT-LINUX-PRIVESC",
+   "title": "Linux 권한 상승/백도어 계정",
+   "severity": "high",
+   "category": "권한 상승",
+   "description": "setuid 셸, UID 0 계정 추가, sudoers 변조 등 관리자 권한을 몰래 얻는 명령입니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "chmod\\s+(u\\+s|\\+s|[42][0-7]{3})\\s+\\S*\\/(bash|sh|dash|zsh|python[\\d.]*|perl|find|vim?|cp|env)\\b",
+    "\\bpkexec\\b[^\\n]{0,60}(GCONV_PATH|CHARSET)",
+    "useradd\\s+[^\\n]{0,80}-o\\s+(-\\w+\\s+\\S+\\s+)*-u\\s*0\\b",
+    "(echo|printf)\\s+[^\\n]{0,120}:0:0:[^\\n]{0,60}>>\\s*\\/etc\\/passwd",
+    "\\b(dirtycow|dirty_?pipe|overlayfs)\\b[^\\n]{0,40}(exploit|poc)",
+    "(echo|printf)[^\\n]{0,120}NOPASSWD:\\s*ALL[^\\n]{0,40}>>\\s*\\/etc\\/sudoers"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "ACCOUNT-ADD-ADMIN",
+   "title": "관리자 계정 몰래 추가",
+   "severity": "high",
+   "category": "권한 상승",
+   "description": "새 사용자를 만들고 관리자 그룹에 넣습니다. 침입자가 다시 들어오기 위한 백도어 계정일 수 있습니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "net(\\.exe)?\\s+user\\s+\\S+\\s+\\S+\\s+\\/add\\b",
+    "net(\\.exe)?\\s+localgroup\\s+[\\\"']?(administrators|Remote Desktop Users|관리자|Administradores)[\\\"']?\\s+\\S+\\s+\\/add",
+    "Add-LocalGroupMember\\s+[^\\n]{0,60}(Administrators|관리자)",
+    "dscl\\s+\\.\\s+-append\\s+\\/Groups\\/admin\\s+GroupMembership"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "REMOTE-RDP-ENABLE",
+   "title": "원격 데스크톱 강제 활성화",
+   "severity": "medium",
+   "category": "원격제어",
+   "description": "원격 데스크톱(RDP) 을 켜고 방화벽을 열어 외부 접속을 허용합니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "fDenyTSConnections[^\\n]{0,60}(\\/d\\s+0|-Value\\s+0|=\\s*0)",
+    "netsh[^\\n]{0,80}firewall[^\\n]{0,80}(3389|remote\\s*desktop)"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ]
+  },
+  {
+   "id": "RECON-COMMANDS",
+   "title": "시스템·네트워크 정찰 명령 다수",
+   "severity": "medium",
+   "category": "정찰",
+   "description": "사용자·권한·네트워크·도메인 정보를 수집하는 명령이 여러 개 있습니다. 침입 직후 공격자가 실행하는 전형적인 정찰 단계입니다.",
+   "scopes": [
+    "text",
+    "strings",
+    "vba",
+    "doc"
+   ],
+   "match": 4,
+   "flags": "i",
+   "patterns": [
+    "\\bwhoami\\s*\\/(all|priv|groups)",
+    "\\bnet(\\.exe)?\\s+(user|group|localgroup)\\s+[^\\n]{0,40}\\/domain",
+    "\\bnltest(\\.exe)?\\s+\\/(dclist|domain_trusts|dsgetdc)",
+    "\\bsysteminfo\\b",
+    "\\bipconfig\\s+\\/all\\b",
+    "\\btasklist(\\.exe)?\\s+\\/(v|svc)\\b",
+    "\\barp\\s+-a\\b",
+    "\\bnetstat\\s+-an?o?\\b",
+    "\\bGet-AD(User|Computer|Group)\\b",
+    "\\bquery\\s+(user|session)\\b",
+    "\\bcmdkey\\s+\\/list\\b",
+    "\\bnet\\s+view\\b",
+    "Get-WmiObject\\s+(-Class\\s+)?(Win32_ComputerSystem|AntiVirusProduct)",
+    "SELECT\\s+\\*\\s+FROM\\s+AntiVirusProduct"
+   ],
+   "excludeExts": [
+    ".md",
+    ".markdown",
+    ".txt",
+    ".rst",
+    ".adoc",
+    ".textile"
+   ],
+   "maxLength": 3000000
+  },
+  {
+   "id": "VBA-AUTOEXEC",
+   "title": "문서를 열 때 자동 실행되는 매크로",
+   "severity": "medium",
+   "category": "매크로",
+   "description": "문서를 열거나 닫을 때 사용자 동작 없이 실행되는 매크로 함수가 있습니다.",
+   "scopes": [
+    "vba"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "\\b(Auto_?Open|AutoExec|AutoNew|AutoClose|Auto_Close|Document_(Open|Close|New|ContentControlOnEnter)|DocumentOpen|DocumentBeforeClose|Workbook_(Open|Activate|BeforeClose|Deactivate|WindowActivate)|Worksheet_(Activate|Change|Calculate|SelectionChange|FollowHyperlink)|InkPicture\\d*_Painted|Frame\\d*_Layout|MultiPage\\d*_Layout|\\w+_(Painted|GotFocus|LostFocus|MouseMove|Layout))\\b"
+   ]
+  },
+  {
+   "id": "VBA-SHELL",
+   "title": "매크로가 시스템 명령 실행",
+   "severity": "high",
+   "category": "매크로",
+   "description": "매크로에서 외부 프로그램이나 셸 명령을 실행합니다.",
+   "scopes": [
+    "vba"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "\\bShell\\s*[\\(\\s]\\s*[\\w\\\"(&]",
+    "WScript\\.Shell",
+    "Shell\\.Application",
+    "\\.ShellExecute\\b",
+    "\\bCreateProcess[AW]?\\b",
+    "\\bMacScript\\b",
+    "\\bWin32_Process\\b",
+    "\\.Exec\\s*\\(",
+    "\\bAppleScriptTask\\b"
+   ]
+  },
+  {
+   "id": "VBA-DOWNLOAD",
+   "title": "매크로가 인터넷에서 파일 다운로드",
+   "severity": "high",
+   "category": "매크로",
+   "description": "매크로에서 웹 요청 개체나 다운로드 함수를 사용합니다.",
+   "scopes": [
+    "vba"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "MSXML2\\.(Server)?XMLHTTP",
+    "Microsoft\\.XMLHTTP",
+    "WinHttp\\.WinHttpRequest",
+    "URLDownloadToFile[AW]?",
+    "InternetExplorer\\.Application",
+    "Net\\.WebClient",
+    "\\bXMLHTTP\\b"
+   ]
+  },
+  {
+   "id": "VBA-WRITE-FILE",
+   "title": "매크로가 파일을 만들거나 기록",
+   "severity": "medium",
+   "category": "매크로",
+   "description": "매크로가 디스크에 파일을 씁니다. 다운로드한 악성 파일을 저장할 때 쓰입니다.",
+   "scopes": [
+    "vba"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "ADODB\\.Stream",
+    "\\.SaveToFile\\b",
+    "\\bOpen\\s+[^\\n]{0,120}\\s+For\\s+(Binary|Output|Append)\\s+(Access\\s+Write\\s+)?As\\b",
+    "\\.CreateTextFile\\s*\\("
+   ]
+  },
+  {
+   "id": "VBA-WIN32-API",
+   "title": "매크로가 메모리에서 쉘코드 실행",
+   "severity": "critical",
+   "category": "매크로",
+   "description": "매크로가 Windows API 를 직접 불러 메모리를 할당하고 코드를 실행합니다. 백신을 피해 악성코드를 메모리에서 바로 실행하는 수법입니다.",
+   "scopes": [
+    "vba"
+   ],
+   "match": "all",
+   "flags": "i",
+   "patterns": [
+    "Declare\\s+(PtrSafe\\s+)?(Function|Sub)\\s+\\w+\\s+Lib\\s+[\\\"'](kernel32|ntdll)",
+    "\\b(VirtualAlloc(Ex)?|RtlMoveMemory|CreateThread|WriteProcessMemory|CreateRemoteThread|EnumSystemCodePages|EnumSystemLocales[AW]?|EnumDateFormats[AW]?|CallWindowProc[AW]?|NtAllocateVirtualMemory|EnumTimeFormats[AW]?)\\b"
+   ]
+  },
+  {
+   "id": "VBA-AUTO-DOWNLOAD-EXEC",
+   "title": "열면 자동으로 내려받아 실행하는 매크로 (다운로더)",
+   "severity": "critical",
+   "category": "매크로",
+   "description": "자동 실행 + 다운로드 + 명령 실행이 모두 들어 있습니다. 악성 문서(매크로 다운로더) 의 전형적인 구성입니다.",
+   "scopes": [
+    "vba"
+   ],
+   "match": "all",
+   "flags": "i",
+   "patterns": [
+    "\\b(Auto_?Open|AutoExec|AutoNew|AutoClose|Auto_Close|Document_(Open|Close|New|ContentControlOnEnter)|DocumentOpen|DocumentBeforeClose|Workbook_(Open|Activate|BeforeClose|Deactivate|WindowActivate)|Worksheet_(Activate|Change|Calculate|SelectionChange|FollowHyperlink)|InkPicture\\d*_Painted|Frame\\d*_Layout|MultiPage\\d*_Layout|\\w+_(Painted|GotFocus|LostFocus|MouseMove|Layout))\\b",
+    "(MSXML2|XMLHTTP|URLDownloadToFile|WinHttp|Net\\.WebClient|DownloadString|DownloadFile|Invoke-WebRequest|bitsadmin|certutil|https?:\\/\\/)",
+    "(\\bShell\\b|WScript\\.Shell|ShellExecute|Win32_Process|CreateProcess|powershell|cmd(\\.exe)?\\s*\\/[ck]|mshta|rundll32|regsvr32|\\.Exec\\s*\\()"
+   ]
+  },
+  {
+   "id": "VBA-LOLBIN",
+   "title": "매크로 안에 명령 해석기/시스템 도구 이름",
+   "severity": "high",
+   "category": "매크로",
+   "description": "매크로 코드에 PowerShell·cmd·mshta 같은 실행 도구 이름이 들어 있습니다.",
+   "scopes": [
+    "vba"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "\\b(powershell|pwsh|mshta|rundll32|regsvr32|wscript|cscript|certutil|bitsadmin|msiexec|schtasks)\\b",
+    "\\bcmd(\\.exe)?\\s*\\/[ck]\\b"
+   ]
+  },
+  {
+   "id": "VBA-ENVIRON",
+   "title": "매크로가 임시/사용자 폴더 경로 사용",
+   "severity": "low",
+   "category": "매크로",
+   "description": "TEMP·APPDATA 같은 폴더 경로를 가져옵니다. 드로퍼가 파일을 떨어뜨릴 위치를 정할 때 흔히 쓰입니다.",
+   "scopes": [
+    "vba"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "Environ\\$?\\s*\\(\\s*[\\\"'](TEMP|TMP|APPDATA|USERPROFILE|PUBLIC|ProgramData|LOCALAPPDATA)[\\\"']"
+   ]
+  },
+  {
+   "id": "VBA-STRREVERSE",
+   "title": "매크로 문자열 뒤집기/분할 난독화",
+   "severity": "low",
+   "category": "난독화",
+   "description": "StrReverse·Replace·Split 등으로 문자열을 숨깁니다.",
+   "scopes": [
+    "vba"
+   ],
+   "match": "any",
+   "flags": "i",
+   "patterns": [
+    "\\bStrReverse\\s*\\(",
+    "\\bCallByName\\s*\\("
+   ]
+  }
+ ]
+}

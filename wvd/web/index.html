@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="wvd-token" content="__WVD_TOKEN__">
+  <meta name="referrer" content="no-referrer">
+  <title>웹 바이러스 검사기 · 로컬</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 4 7v8c0 7.2 5.1 13.6 12 15 6.9-1.4 12-7.8 12-15V7z" fill="currentColor" opacity=".15"/><path d="M16 2 4 7v8c0 7.2 5.1 13.6 12 15 6.9-1.4 12-7.8 12-15V7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m11 16 3.5 3.5L21.5 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div>
+          <h1>웹 바이러스 검사기 <span class="local-badge">로컬</span></h1>
+          <p class="sub">이 컴퓨터에서 직접 실행되는 버전 — 파일은 외부로 전송되지 않습니다</p>
+        </div>
+      </div>
+      <div class="engines" id="engines"></div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <nav class="tabs" role="tablist" id="tabs">
+      <button class="tab" role="tab" data-tab="scan" aria-selected="true">파일 검사</button>
+      <button class="tab" role="tab" data-tab="system" aria-selected="false">시스템 점검</button>
+      <button class="tab" role="tab" data-tab="watch" aria-selected="false">실시간 감시</button>
+      <button class="tab" role="tab" data-tab="quarantine" aria-selected="false">격리함</button>
+      <button class="tab" role="tab" data-tab="history" aria-selected="false">검사 기록</button>
+      <button class="tab" role="tab" data-tab="settings" aria-selected="false">설정·업데이트</button>
+    </nav>
+
+    <!-- 파일 검사 -->
+    <section class="card panel" data-panel="scan">
+      <h2>파일·폴더 검사</h2>
+      <p>폴더 전체(하위 폴더, 압축 파일, DMG·ISO·PKG·7z·RAR 내부 포함)를 여러 CPU 코어로 빠르게 검사합니다.</p>
+      <div class="row-input">
+        <input type="text" id="path-input" placeholder="검사할 경로 입력 (예: ~/Downloads) 후 Enter" aria-label="검사할 경로">
+        <button type="button" class="btn" id="add-path">추가</button>
+        <button type="button" class="btn" id="pick-folder">폴더 선택…</button>
+        <button type="button" class="btn" id="pick-file">파일 선택…</button>
+      </div>
+      <div class="quick" id="quick"></div>
+      <div class="paths" id="paths"></div>
+      <div class="opts">
+        <label>압축 검사 깊이 <input type="number" id="opt-depth" min="0" max="8" value="5"></label>
+        <label><input type="checkbox" id="opt-skipdeps"> 의존성 폴더(node_modules 등) 건너뛰기</label>
+        <label title="파일 내용은 보내지 않고 SHA-256 해시만 보냅니다"><input type="checkbox" id="opt-intel"> 의심 파일 평판 조회 (해시만 전송)</label>
+      </div>
+      <button type="button" class="btn primary" id="start-scan">검사 시작</button>
+    </section>
+
+    <!-- 시스템 점검 -->
+    <section class="card panel" data-panel="system" hidden>
+      <h2>시스템 점검</h2>
+      <p>컴퓨터가 이미 감염되었는지 확인합니다. 관리자 권한 없이 읽을 수 있는 범위를 점검합니다.</p>
+      <ul class="notes mb16">
+        <li>자동 실행 항목: LaunchAgent / LaunchDaemon (프로그램 서명·위치·명령 확인)</li>
+        <li>실행 중인 프로세스: 임시·숨김 폴더에서 실행, 채굴기, 서명 없는 프로그램</li>
+        <li>브라우저 확장(Chrome·Edge·Brave·Arc·Whale): 권한, 설치 경로, 코드 검사</li>
+        <li>셸 시작 파일, 예약 작업(cron), hosts 파일 변조, SSH 접속 허용 키</li>
+      </ul>
+      <button type="button" class="btn primary" id="start-system">점검 시작</button>
+    </section>
+
+    <!-- 실시간 감시 -->
+    <section class="card panel" data-panel="watch" hidden>
+      <h2>실시간 감시</h2>
+      <p>지정한 폴더에 새 파일이 생기면 바로 검사하고, 위험하면 알림을 보냅니다. 이 화면(서버)이 켜져 있는 동안 동작합니다.</p>
+      <div class="row-input">
+        <input type="text" id="watch-input" placeholder="감시할 폴더 추가 (예: ~/Downloads)" aria-label="감시할 폴더">
+        <button type="button" class="btn" id="watch-add">추가</button>
+      </div>
+      <div class="paths" id="watch-paths"></div>
+      <div class="opts">
+        <label><input type="checkbox" id="watch-autoq"> '악성' 판정 파일 자동 격리</label>
+        <label><input type="checkbox" id="watch-notify"> 알림 표시</label>
+      </div>
+      <div class="actions-bar">
+        <button type="button" class="btn primary" id="watch-start">감시 시작</button>
+        <button type="button" class="btn" id="watch-stop" hidden>감시 중지</button>
+        <span class="muted small" id="watch-state"></span>
+      </div>
+      <ul class="events" id="watch-events"></ul>
+    </section>
+
+    <!-- 격리함 -->
+    <section class="card panel" data-panel="quarantine" hidden>
+      <h2>격리함</h2>
+      <p>격리된 파일은 실행할 수 없도록 변환되어 보관됩니다. 오탐이라면 원래 위치로 복원할 수 있습니다.</p>
+      <div id="q-list"></div>
+    </section>
+
+    <!-- 기록 -->
+    <section class="card panel" data-panel="history" hidden>
+      <h2>검사 기록</h2>
+      <p>최근 30회의 검사 결과가 저장되어 있습니다. 눌러서 다시 볼 수 있습니다.</p>
+      <div id="h-list"></div>
+    </section>
+
+    <!-- 설정 -->
+    <section class="panel" data-panel="settings" hidden>
+      <div class="grid2">
+        <div class="card">
+          <h2>검사 엔진</h2>
+          <dl class="kvs" id="eng-detail"></dl>
+          <p class="muted small" id="eng-help"></p>
+        </div>
+        <div class="card">
+          <h2>데이터베이스 업데이트</h2>
+          <dl class="kvs" id="db-detail"></dl>
+          <div class="actions-bar mt">
+            <button type="button" class="btn small" data-update="hashes">악성 해시 (최근)</button>
+            <button type="button" class="btn small" data-update="hashes-full">악성 해시 (전체)</button>
+            <button type="button" class="btn small" data-update="yara">YARA 규칙</button>
+            <button type="button" class="btn small" data-update="clamav">ClamAV 시그니처</button>
+            <button type="button" class="btn small" data-update="rules">웹 버전 규칙 동기화</button>
+          </div>
+          <div class="row-input"><input type="url" id="rules-url" placeholder="웹 버전 주소 (예: https://사용자.github.io/저장소/)" aria-label="웹 버전 주소"><button type="button" class="btn small" id="save-url">저장</button></div>
+          <div class="log" id="update-log" hidden></div>
+        </div>
+        <div class="card">
+          <h2>평판 조회 API 키</h2>
+          <p class="muted small">의심 파일의 <b>해시만</b> 보내 수십 개 백신의 판정을 받아 옵니다. 키는 macOS 키체인에 저장됩니다.</p>
+          <div class="field mt"><span>VirusTotal <span class="muted small" id="key-vt-state"></span></span>
+            <div class="row-input"><input type="password" id="key-vt" placeholder="API 키" autocomplete="off"><button type="button" class="btn small" data-key="virustotal">저장</button><button type="button" class="btn small ghost" data-key-del="virustotal">삭제</button></div></div>
+          <div class="field mt"><span>abuse.ch (MalwareBazaar) <span class="muted small" id="key-ab-state"></span></span>
+            <div class="row-input"><input type="password" id="key-ab" placeholder="Auth-Key" autocomplete="off"><button type="button" class="btn small" data-key="abusech">저장</button><button type="button" class="btn small ghost" data-key-del="abusech">삭제</button></div></div>
+        </div>
+        <div class="card">
+          <h2>검사 설정</h2>
+          <div class="opts col">
+            <label>파일 1개당 내용 분석 최대 <input type="number" id="s-maxmb" min="1" max="4096"> MB (해시는 항상 전체)</label>
+            <label>동시 검사 프로세스 <input type="number" id="s-workers" min="0" max="16"> (0 = 자동)</label>
+            <label><input type="checkbox" id="s-external"> RAR·7z·ISO·DMG·PKG 내부 검사</label>
+            <label><input type="checkbox" id="s-sign"> macOS 코드 서명·Gatekeeper 검증</label>
+            <label><input type="checkbox" id="s-clamav"> ClamAV 사용 (설치된 경우)</label>
+            <label><input type="checkbox" id="s-yara"> YARA 사용 (설치된 경우)</label>
+          </div>
+          <label class="field"><span>검사에서 제외할 경로 (한 줄에 하나)</span><textarea id="s-exclude" rows="3"></textarea></label>
+          <button type="button" class="btn small primary mt" id="save-settings">설정 저장</button>
+        </div>
+        <div class="card">
+          <h2>예약 검사</h2>
+          <p class="muted small" id="sched-state"></p>
+          <div class="row-input mt"><input type="time" id="sched-time" value="09:00" aria-label="시각"><input type="text" id="sched-paths" value="~/Downloads" aria-label="검사할 경로 (쉼표로 구분)"></div>
+          <div class="actions-bar mt"><button type="button" class="btn small" id="sched-install">매일 검사 등록</button><button type="button" class="btn small ghost" id="sched-remove">해제</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 진행 -->
+    <section id="progress" class="card" hidden>
+      <div class="progress-head">
+        <div><strong id="prog-title">검사 중…</strong> <span class="muted" id="prog-count"></span></div>
+        <button type="button" class="btn small" id="cancel">중지</button>
+      </div>
+      <div class="bar"><div id="prog-bar"></div></div>
+      <div class="muted mono ellipsis" id="prog-file"></div>
+    </section>
+
+    <!-- 결과 -->
+    <section id="results" hidden>
+      <div id="verdict" class="card verdict"></div>
+      <div class="stats" id="stats"></div>
+      <div class="card">
+        <div class="toolbar">
+          <div class="chips" id="filters" role="tablist"></div>
+          <div class="tools">
+            <input type="search" id="search" placeholder="경로·탐지 이름 검색" aria-label="검색">
+            <select id="sort" aria-label="정렬"><option value="risk">위험도순</option><option value="path">경로순</option><option value="size">크기순</option></select>
+            <a class="btn small" id="export-html" href="#">보고서 (HTML)</a>
+            <a class="btn small" id="export-json" href="#">결과 (JSON)</a>
+          </div>
+        </div>
+        <div id="list" class="list"></div>
+        <div id="list-more" class="list-more" hidden><button type="button" class="btn small" id="more">더 보기</button></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap foot muted small"><span id="foot"></span></footer>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
