@@ -3,6 +3,7 @@
 보안:
 - 127.0.0.1 에만 바인딩하고, Host 헤더가 localhost/127.0.0.1 이 아니면 거부 (DNS 리바인딩 방어)
 - 실행할 때마다 새로 만드는 토큰을 모든 API 요청 헤더(X-WVD-Token)로 확인 (다른 웹사이트의 위조 요청 차단)
+- 토큰은 화면 주소의 # 뒤에만 넣고 화면 파일에는 넣지 않음 (같은 컴퓨터의 다른 사용자가 화면을 열어 토큰을 읽는 것 차단)
 """
 from __future__ import annotations
 
@@ -102,6 +103,10 @@ def pick_native(kind: str) -> str | None:
     return (r.stdout.strip() or None) if r.returncode == 0 else None
 
 
+def _same(a: str, b: str) -> bool:
+    return secrets.compare_digest(a.encode("utf-8", "surrogateescape"), b.encode())
+
+
 def make_handler(app: App, port: int):
     allowed_hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
 
@@ -129,8 +134,8 @@ def make_handler(app: App, port: int):
             if self.headers.get("Host") not in allowed_hosts:
                 self._send(403, {"error": "허용되지 않은 호스트"})
                 return False
-            if api and not secrets.compare_digest(self.headers.get("X-WVD-Token", ""), app.token):
-                self._send(403, {"error": "인증 토큰이 없습니다. 화면을 새로고침하세요."})
+            if api and not _same(self.headers.get("X-WVD-Token", ""), app.token):
+                self._send(403, {"error": "인증 토큰이 맞지 않습니다. 터미널에 나온 주소로 다시 여세요."})
                 return False
             return True
 
@@ -150,7 +155,7 @@ def make_handler(app: App, port: int):
                 return self._static(u.path)
             if u.path.startswith("/api/report/"):
                 # 보고서 다운로드 링크는 새 창에서 열리므로 쿼리의 토큰으로 확인
-                if self.headers.get("Host") not in allowed_hosts or not secrets.compare_digest((q.get("t") or [""])[0], app.token):
+                if self.headers.get("Host") not in allowed_hosts or not _same((q.get("t") or [""])[0], app.token):
                     return self._send(403, {"error": "forbidden"})
                 return self._report(u.path)
             if not self._guard(True):
@@ -192,8 +197,6 @@ def make_handler(app: App, port: int):
                 return self._send(404, "not found", "text/plain; charset=utf-8")
             with open(full, "rb") as f:
                 data = f.read()
-            if rel == "index.html":
-                data = data.replace(b"__WVD_TOKEN__", app.token.encode())
             csp = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
             self._send(200, data, MIME.get(os.path.splitext(rel)[1], "application/octet-stream"), {"Content-Security-Policy": csp})
 
@@ -315,8 +318,9 @@ def serve(port: int = 8765, open_browser: bool = True):
             continue
     if httpd is None:
         raise SystemExit("사용할 수 있는 포트를 찾지 못했습니다")
-    url = f"http://127.0.0.1:{port}/"
+    url = f"http://127.0.0.1:{port}/#{app.token}"
     print(f"웹 바이러스 검사기(로컬) 화면: {url}")
+    print("주소의 # 뒤는 이번 실행에만 쓰는 비밀 토큰입니다. 다른 사람에게 보여주지 마세요.")
     print("끝내려면 이 창에서 Ctrl+C 를 누르세요.")
     if open_browser:
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()

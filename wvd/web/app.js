@@ -1,5 +1,13 @@
 // 로컬 버전 화면: 로컬 서버 API(/api/*) 와 통신한다. 모든 동적 텍스트는 textContent 로만 넣는다.
-const TOKEN = document.querySelector('meta[name="wvd-token"]').content;
+// 토큰은 주소의 # 뒤로 받는다(서버로 전송되지 않는 부분). 새로고침해도 쓸 수 있게 이 탭에만 보관하고 주소에서는 지운다.
+const TOKEN = (() => {
+  const t = location.hash.slice(1);
+  if (t) {
+    sessionStorage.setItem('wvd-token', t);
+    history.replaceState(null, '', location.pathname);
+  }
+  return t || sessionStorage.getItem('wvd-token') || '';
+})();
 const $ = (id) => document.getElementById(id);
 const SEV = { critical: { rank: 4, label: '심각' }, high: { rank: 3, label: '높음' }, medium: { rank: 2, label: '중간' }, low: { rank: 1, label: '낮음' }, info: { rank: 0, label: '정보' } };
 const VERDICTS = ['정상', '주의', '의심', '위험', '악성'];

@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
+import time
 import zipfile
 
 from .util import decode_name, finding, latin1
@@ -178,19 +179,81 @@ class ExtractError(Exception):
     pass
 
 
+# bsdtar -tv 한 줄에서 "크기 월 일 시각(또는 연도)". 소유자·그룹 이름에 공백이 있어도 크기를 찾는다.
+_SIZE = re.compile(r"(?=\s(\d+)\s+[A-Z][a-z]{2}\s+\d{1,2}\s+(?:\d{1,2}:\d{2}|\d{4})\s)")
+
+
+def _list_env() -> dict:
+    """날짜가 영어로 나오도록 LC_TIME 만 바꾼 환경 변수 (파일 이름 인코딩은 유지)."""
+    env = dict(os.environ)
+    if "LC_ALL" in env:
+        env["LC_CTYPE"] = env.pop("LC_ALL")
+    env["LC_TIME"] = "C"
+    return env
+
+
 def _list_sizes(path: str, timeout: int) -> tuple[int, int]:
-    """bsdtar -tv 출력에서 (파일 수, 총 크기)를 대략 구한다."""
-    r = subprocess.run([BSDTAR, "-tvf", path], capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL, errors="replace")
+    """bsdtar -tv 출력에서 (파일 수, 총 크기)를 대략 구한다.
+
+    소유자 이름 등은 압축 파일을 만든 사람이 마음대로 정할 수 있으므로, 한 줄에 후보가 여럿이면 가장 큰 값을 쓴다.
+    """
+    r = subprocess.run([BSDTAR, "-tvf", path], capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL, errors="replace",
+                       env=_list_env())
     if r.returncode != 0:
         msg = (r.stderr or "").strip().splitlines()[-1:] or ["알 수 없는 오류"]
         raise ExtractError(msg[0])
+    return _list_sizes_from(r.stdout)
+
+
+def _list_sizes_from(listing: str) -> tuple[int, int]:
     count = total = 0
-    for line in r.stdout.splitlines():
-        parts = line.split(None, 8)
-        if len(parts) >= 5 and parts[4].isdigit():
+    for line in listing.splitlines():
+        if line.strip():
             count += 1
-            total += int(parts[4])
+            total += max((int(m.group(1)) for m in _SIZE.finditer(line)), default=0)
     return count, total
+
+
+def _dir_usage(root: str) -> tuple[int, int]:
+    """root 아래 (항목 수, 총 크기)."""
+    count = total = 0
+    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+        count += len(dirnames) + len(filenames)
+        for fn in filenames:
+            try:
+                total += os.lstat(os.path.join(dirpath, fn)).st_size
+            except OSError:
+                continue
+    return count, total
+
+
+def _run_limited(cmd: list[str], dest: str, max_total: int, max_entries: int, timeout: int) -> tuple[int, str]:
+    """cmd 를 실행하면서 dest 에 실제로 풀린 양을 지켜보고, 제한을 넘으면 중단한다. (종료 코드, 오류 출력)"""
+    deadline = time.monotonic() + timeout
+    with tempfile.TemporaryFile() as err:
+        p = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=err)
+        try:
+            while True:
+                try:
+                    p.wait(0.1)
+                    done = True
+                except subprocess.TimeoutExpired:
+                    done = False
+                count, total = _dir_usage(dest)
+                if total > max_total:
+                    raise ExtractError(f"압축을 푸는 중 크기 제한({max_total / 1048576:.0f}MB)을 넘어 중단했습니다")
+                if count > max_entries:
+                    raise ExtractError("압축을 푸는 중 내부 파일 개수 제한을 넘어 중단했습니다")
+                if done:
+                    break
+                if time.monotonic() > deadline:
+                    raise ExtractError("압축을 푸는 시간이 너무 오래 걸려 중단했습니다")
+        finally:
+            if p.poll() is None:
+                p.kill()
+                p.wait()
+        err.seek(0)
+        return p.returncode, err.read().decode("utf-8", "replace")
 
 
 def extract_with_bsdtar(path: str, dest: str, max_total: int, max_entries: int, timeout: int = 300) -> None:
@@ -202,10 +265,10 @@ def extract_with_bsdtar(path: str, dest: str, max_total: int, max_entries: int, 
     if count > max_entries:
         raise ExtractError(f"내부 파일이 {count}개로 개수 제한을 넘습니다")
     # bsdtar 는 기본적으로 '..' 경로·절대 경로를 거부한다(-P 를 쓰지 않음)
-    r = subprocess.run([BSDTAR, "-xf", path, "-C", dest, "--no-same-owner"], capture_output=True, text=True,
-                       timeout=timeout, stdin=subprocess.DEVNULL, errors="replace")
-    if r.returncode != 0 and not os.listdir(dest):
-        msg = (r.stderr or "").strip().splitlines()[-1:] or ["알 수 없는 오류"]
+    # 목록에 적힌 크기는 속일 수 있으므로 실제로 풀린 양도 확인한다
+    code, stderr = _run_limited([BSDTAR, "-xf", path, "-C", dest, "--no-same-owner"], dest, max_total, max_entries, timeout)
+    if code != 0 and not os.listdir(dest):
+        msg = stderr.strip().splitlines()[-1:] or ["알 수 없는 오류"]
         raise ExtractError(msg[0])
 
 

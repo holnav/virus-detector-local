@@ -19,6 +19,7 @@ os.environ["WVD_HOME"] = tempfile.mkdtemp(prefix="wvd-home-")  # 실제 ~/.wvd �
 from fixtures import make_benign, make_malicious  # noqa: E402
 
 from wvd import config, quarantine  # noqa: E402
+from wvd.engine import archives  # noqa: E402
 from wvd.engine.rules import compile_rules, run_rules  # noqa: E402
 from wvd.engine.util import decode_text  # noqa: E402
 from wvd.hashdb import HashDB  # noqa: E402
@@ -68,6 +69,82 @@ class AppTest(unittest.TestCase):
             self.assertEqual(f.read(), orig)
         self.assertFalse(any(x["id"] == m["id"] for x in quarantine.list_items()))
 
+    def test_quarantine_keeps_mac_download_flag(self):
+        flags = {}
+        old = (quarantine._read_mac_flag, quarantine._write_mac_flag)
+        quarantine._read_mac_flag = flags.get
+        quarantine._write_mac_flag = flags.__setitem__
+        try:
+            p = os.path.join(self.tmp, "dl.bin")
+
+            def put():
+                with open(p, "wb") as f:
+                    f.write(b"x")
+            put()
+            flags[p] = "0083;65000000;Safari;ABC"
+            m = quarantine.quarantine(p)
+            flags.clear()
+            quarantine.restore(m["id"])
+            self.assertEqual(flags[p], "0083;65000000;Safari;ABC")
+            # 원래 표시가 없던 파일에는 붙이지 않음
+            flags.clear()
+            quarantine.restore(quarantine.quarantine(p)["id"])
+            self.assertEqual(flags, {})
+            # 기록이 없는 예전 항목에는 표시를 붙임
+            m = quarantine.quarantine(p)
+            meta = os.path.join(config.QUARANTINE_DIR, m["id"] + ".json")
+            del m["mac_quarantine"]
+            with open(meta, "w", encoding="utf-8") as f:
+                json.dump(m, f)
+            quarantine.restore(m["id"])
+            self.assertTrue(flags[p].startswith("0081;"))
+            # 표시를 못 붙이면 복원하지 않고 격리함에 남김
+
+            def fail(*_):
+                raise OSError("x")
+            flags[p] = "0083;65000000;Safari;ABC"
+            m = quarantine.quarantine(p)
+            quarantine._write_mac_flag = fail
+            with self.assertRaises(OSError):
+                quarantine.restore(m["id"])
+            self.assertFalse(os.path.exists(p))
+            self.assertTrue(any(x["id"] == m["id"] for x in quarantine.list_items()))
+            quarantine.delete(m["id"])
+        finally:
+            quarantine._read_mac_flag, quarantine._write_mac_flag = old
+
+    @unittest.skipUnless(os.name == "posix", "sh 필요")
+    def test_extract_limit(self):
+        """소유자 이름의 공백이나 거짓 목록으로 크기 제한을 피할 수 없어야 한다."""
+        d = tempfile.mkdtemp(dir=self.tmp)
+        fake = os.path.join(d, "bsdtar")
+        with open(fake, "w", encoding="utf-8") as f:
+            f.write('#!/bin/sh\nif [ "$1" = "-tvf" ]; then cat "$2.list"; exit 0; fi\n'
+                    'i=0; while [ $i -lt 60 ]; do head -c 100000 /dev/zero > "$4/f$i"; i=$((i+1)); sleep 0.02; done\n')
+        os.chmod(fake, 0o755)
+        old = (archives.BSDTAR, archives._BSDTAR_OK)
+        archives.BSDTAR, archives._BSDTAR_OK = fake, True
+        try:
+            def run(line, limit, entries=1000):
+                src = os.path.join(d, "a")
+                with open(src + ".list", "w", encoding="utf-8") as f:
+                    f.write(line + "\n")
+                out = tempfile.mkdtemp(dir=d)
+                archives.extract_with_bsdtar(src, out, limit, entries)
+            for who in ("user staff", "a b staff", "x 1 Jan  1  2020 y staff"):
+                line = f"-rw-r--r--  0 {who} 6000000 Dec 18 12:00 big.bin"
+                self.assertEqual(archives._list_sizes_from(line), (1, 6000000))
+                with self.assertRaisesRegex(archives.ExtractError, "압축을 풀면"):
+                    run(line, 1_000_000)
+            small = "-rw-r--r--  0 user staff 10 Dec 18  2025 small.txt"
+            with self.assertRaisesRegex(archives.ExtractError, "크기 제한.*중단"):
+                run(small, 1_000_000)
+            with self.assertRaisesRegex(archives.ExtractError, "개수 제한.*중단"):
+                run(small, 100_000_000, 10)
+            run(small, 100_000_000)
+        finally:
+            archives.BSDTAR, archives._BSDTAR_OK = old
+
     def test_prefilter_equivalence(self):
         with open(os.path.join(ROOT, "data", "rules.json"), encoding="utf-8") as f:
             rules, _ = compile_rules(json.load(f))
@@ -98,9 +175,12 @@ class AppTest(unittest.TestCase):
                 c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
                 c.request(method, path, body=body, headers=headers or {})
                 r = c.getresponse()
-                r.read()
+                bodies.append(r.read())
                 return r.status
+            bodies = []
             self.assertEqual(req("/", {"Host": f"127.0.0.1:{port}"}), 200)
+            self.assertFalse(any(app.token.encode() in b for b in bodies))  # 화면 파일에 토큰이 없어야 함
+            self.assertEqual(req("/api/status", {"Host": f"127.0.0.1:{port}", "X-WVD-Token": "\xe9"}), 403)
             self.assertEqual(req("/", {"Host": "evil.example:80"}), 403)            # DNS 리바인딩
             self.assertEqual(req("/api/status", {"Host": f"127.0.0.1:{port}"}), 403)  # 토큰 없음
             self.assertEqual(req("/api/status", {"Host": f"127.0.0.1:{port}", "X-WVD-Token": app.token}), 200)
