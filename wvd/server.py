@@ -191,7 +191,9 @@ def make_handler(app: App, port: int):
         def _static(self, path):
             if path in ("/", ""):
                 path = "/index.html"
-            rel = os.path.normpath(path.lstrip("/"))
+            rel = path.lstrip("/")
+            if rel not in {"index.html", "app.js", "style.css", "icon.svg"}:  # 화면 파일만 보낸다 (Windows 의 C:/... 경로 차단)
+                return self._send(404, "not found", "text/plain; charset=utf-8")
             full = os.path.join(WEB_DIR, rel)
             if rel.startswith("..") or not os.path.isfile(full):
                 return self._send(404, "not found", "text/plain; charset=utf-8")
