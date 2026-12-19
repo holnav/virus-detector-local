@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import threading
@@ -94,13 +95,26 @@ SECRET_NAMES = {"virustotal": "VirusTotal API 키", "abusech": "abuse.ch Auth-Ke
 _SECURITY = shutil.which("security") if IS_MAC else None
 
 
+def _keychain_get(name: str) -> str | None:
+    r = subprocess.run([_SECURITY, "find-generic-password", "-a", "wvd", "-s", f"wvd.{name}", "-w"], capture_output=True, text=True)
+    return (r.stdout.strip() or None) if r.returncode == 0 else None
+
+
+def _keychain_set(name: str, value: str) -> None:
+    """키체인에 저장. 실행 인자는 같은 컴퓨터의 다른 프로그램이 볼 수 있으므로 키는 표준 입력으로 넘긴다."""
+    if not re.fullmatch(r"[!#-&(-\[\]-~]+", value):  # 공백·따옴표·역슬래시·한글 등은 API 키에 쓰이지 않음
+        raise ValueError("API 키에 쓸 수 없는 문자가 있습니다. 키를 다시 복사해 주세요.")
+    subprocess.run([_SECURITY, "-i"], input=f'add-generic-password -a wvd -s wvd.{name} -U -w "{value}"\n', capture_output=True, text=True)
+    if _keychain_get(name) != value:
+        raise RuntimeError("키체인에 저장하지 못했습니다")
+
+
 def get_secret(name: str) -> str | None:
     env = os.environ.get(f"WVD_{name.upper()}_KEY")
     if env:
         return env
     if _SECURITY:
-        r = subprocess.run([_SECURITY, "find-generic-password", "-a", "wvd", "-s", f"wvd.{name}", "-w"], capture_output=True, text=True)
-        return (r.stdout.strip() or None) if r.returncode == 0 else None
+        return _keychain_get(name)
     try:
         with open(SECRETS_FILE, encoding="utf-8") as f:
             return json.load(f).get(name) or None
@@ -114,7 +128,7 @@ def set_secret(name: str, value: str | None) -> None:
     ensure_dirs()
     if _SECURITY:
         if value:
-            subprocess.run([_SECURITY, "add-generic-password", "-a", "wvd", "-s", f"wvd.{name}", "-U", "-w", value], capture_output=True, check=True)
+            _keychain_set(name, value)
         else:
             subprocess.run([_SECURITY, "delete-generic-password", "-a", "wvd", "-s", f"wvd.{name}"], capture_output=True)
         return

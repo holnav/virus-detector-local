@@ -10,6 +10,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -144,6 +145,70 @@ class AppTest(unittest.TestCase):
             run(small, 100_000_000)
         finally:
             archives.BSDTAR, archives._BSDTAR_OK = old
+
+    def test_rules_https_only(self):
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+
+        from wvd import cli
+        for u in ("http://example.com/", "file:///etc/", "ftp://example.com/", "example.com"):
+            with self.assertRaisesRegex(RuntimeError, "https://"):
+                cli.update_rules(u)
+        hits = []
+
+        class H(BaseHTTPRequestHandler):
+            def do_GET(self):
+                hits.append(self.path)
+                self.send_response(302)
+                self.send_header("Location", f"http://127.0.0.1:{self.server.server_port}/evil")
+                self.end_headers()
+
+            def log_message(self, *a):
+                pass
+        srv = HTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), cli._HttpsOnly)
+            with self.assertRaisesRegex(RuntimeError, "암호화되지 않은"):
+                opener.open(f"http://127.0.0.1:{srv.server_port}/a", timeout=5)
+            self.assertEqual(hits, ["/a"])
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+    @unittest.skipUnless(os.name == "posix", "sh 필요")
+    def test_keychain_key_not_in_args(self):
+        """키체인에 저장할 때 API 키가 실행 인자에 나타나지 않아야 한다."""
+        d = tempfile.mkdtemp(dir=self.tmp)
+        fake, log, store = (os.path.join(d, x) for x in ("security", "args", "store"))
+        with open(fake, "w", encoding="utf-8") as f:
+            f.write(f'''#!/bin/sh
+echo "$@" >> "{log}"
+case "$1" in
+  -i) sed -n 's/.* -w "\\(.*\\)"$/\\1/p' > "{store}" ;;
+  find-generic-password) [ -s "{store}" ] && cat "{store}" ;;
+  delete-generic-password) rm -f "{store}" ;;
+esac
+''')
+        os.chmod(fake, 0o755)
+        old, config._SECURITY = config._SECURITY, fake
+        env = os.environ.pop("WVD_VIRUSTOTAL_KEY", None)
+        try:
+            key = "0123abcDEF-_.~!#%$`&*()+/=?@[]{}|;:<>,^"
+            config.set_secret("virustotal", key)
+            self.assertEqual(config.get_secret("virustotal"), key)
+            with open(log, encoding="utf-8") as f:
+                self.assertNotIn("0123abc", f.read())
+            for bad in ('a"b', "a b", "a\\b", "a\nb", "a'b", "가나다"):
+                with self.assertRaises(ValueError) as cm:
+                    config.set_secret("virustotal", bad)
+                self.assertNotIn(bad, str(cm.exception))
+            self.assertEqual(config.get_secret("virustotal"), key)
+            config.set_secret("virustotal", None)
+            self.assertIsNone(config.get_secret("virustotal"))
+        finally:
+            config._SECURITY = old
+            if env is not None:
+                os.environ["WVD_VIRUSTOTAL_KEY"] = env
 
     def test_prefilter_equivalence(self):
         with open(os.path.join(ROOT, "data", "rules.json"), encoding="utf-8") as f:

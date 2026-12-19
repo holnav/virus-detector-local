@@ -24,12 +24,27 @@ from .report import print_summary, to_html
 from .scanner import ScanJob, SystemJob, make_analyzer
 
 
+class _HttpsOnly(urllib.request.HTTPRedirectHandler):
+    """https 가 아닌 주소로 넘기는 응답(리디렉션)을 따라가지 않는다."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not newurl.lower().startswith("https://"):
+            raise RuntimeError("암호화되지 않은 주소로 연결되어 규칙을 받지 않았습니다")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _open_https(url: str, timeout: int):
+    if not url.lower().startswith("https://"):
+        raise RuntimeError("규칙 주소는 https:// 로 시작해야 합니다 (중간에서 규칙이 바뀌는 것을 막기 위함)")
+    return urllib.request.build_opener(_HttpsOnly).open(urllib.request.Request(url, headers={"User-Agent": "wvd"}), timeout=timeout)
+
+
 def update_rules(url: str) -> str:
     """웹 버전(GitHub Pages)의 data/rules.json, data/hashes.txt 를 받아 온다."""
     if not url:
         raise RuntimeError("설정에서 웹 버전 주소(rules_url)를 입력하세요. 예: https://<사용자>.github.io/<저장소>/")
     base = url.rstrip("/") + "/"
-    with urllib.request.urlopen(urllib.request.Request(base + "data/rules.json", headers={"User-Agent": "wvd"}), timeout=60) as r:
+    with _open_https(base + "data/rules.json", 60) as r:
         doc = json.load(r)
     from .engine.rules import compile_rules
     rules, errors = compile_rules(doc)
@@ -40,7 +55,7 @@ def update_rules(url: str) -> str:
         json.dump(doc, f, ensure_ascii=False)
     msg = f"규칙 {len(rules)}개 (버전 {doc.get('version')}) 저장" + (f", 오류 {len(errors)}개 제외" if errors else "")
     try:
-        with urllib.request.urlopen(urllib.request.Request(base + "data/hashes.txt", headers={"User-Agent": "wvd"}), timeout=120) as r:
+        with _open_https(base + "data/hashes.txt", 120) as r:
             added = HashDB().add_lines(r.read().decode("utf-8", errors="replace").splitlines(), "웹 버전 해시 목록")
         msg += f" · 해시 {added:,}개 추가"
     except Exception as e:  # noqa: BLE001
